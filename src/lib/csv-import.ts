@@ -28,6 +28,8 @@ const ZIP_METRICS_OPTIONAL = [
   "population_change_pct",
   "affordability_stress_score",
   "raw_source_date",
+  "county_fips",
+  "county_name",
 ] as const;
 
 const SOURCE_REQUIRED = [
@@ -92,6 +94,8 @@ export function parseZipMetricsCsv(text: string): CsvResult<{ area: ZipArea; met
       errors.push(`Line ${line}: latitude/longitude must be numeric`);
       return;
     }
+    const countyFips = String(r.county_fips ?? "").trim();
+    const countyName = String(r.county_name ?? "").trim();
     const area: ZipArea = {
       id: `zip-${zip}`,
       zip_code: zip,
@@ -99,6 +103,8 @@ export function parseZipMetricsCsv(text: string): CsvResult<{ area: ZipArea; met
       state: String(r.state ?? "").trim() || "OH",
       latitude: lat,
       longitude: lng,
+      county_fips: countyFips || null,
+      county_name: countyName || null,
       geojson_reference: null,
       market_id: null,
       created_at: now,

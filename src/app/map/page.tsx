@@ -1,13 +1,21 @@
 "use client";
 
+import { ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
+import type { MapDrillLevel } from "@/components/map/heat-map-client";
 import { MapFilters } from "@/components/map/map-filters";
 import { ScoreMap } from "@/components/map/score-map";
 import { ZipDetailPanel } from "@/components/map/zip-detail-panel";
+import { Button } from "@/components/ui/button";
 import { useAppData } from "@/context/app-data-context";
+import { countyNameFromFips, stateNameFromFips } from "@/lib/us-atlas-features";
+import { USPS_TO_STATE_FIPS } from "@/lib/usps-fips";
 
 export default function MapPage() {
   const { filtered, settings, notesForZip } = useAppData();
+  const [level, setLevel] = useState<MapDrillLevel>("country");
+  const [stateFips, setStateFips] = useState<string | null>(null);
+  const [countyFips, setCountyFips] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const selected = useMemo(
@@ -17,17 +25,113 @@ export default function MapPage() {
 
   const notes = selected ? notesForZip(selected.area.id) : [];
 
+  const onSelectState = (fips: string) => {
+    setStateFips(fips);
+    setCountyFips(null);
+    setLevel("state");
+    setSelectedId(null);
+  };
+
+  const onSelectCounty = (fips: string) => {
+    setCountyFips(fips);
+    setLevel("local");
+    setSelectedId(null);
+  };
+
+  const goCountry = () => {
+    setLevel("country");
+    setStateFips(null);
+    setCountyFips(null);
+    setSelectedId(null);
+  };
+
+  const goState = () => {
+    if (!stateFips) return;
+    setLevel("state");
+    setCountyFips(null);
+    setSelectedId(null);
+  };
+
+  const stateLabel = stateNameFromFips(stateFips);
+  const countyBase = countyNameFromFips(countyFips);
+
+  const quickStates = [
+    { abbr: "OH", label: "Ohio" },
+    { abbr: "KY", label: "Kentucky" },
+    { abbr: "IN", label: "Indiana" },
+  ] as const;
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Map</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-          Centroid markers sized and colored by composite opportunity score. Click a ZIP for drivers and a neutral market
-          rationale. Polygon choropleths can replace this layer when GeoJSON is wired.
+          <strong>Country</strong> view shows state-level heat (average of loaded ZIP scores). Click a state for{" "}
+          <strong>county</strong> choropleths, then a county for <strong>ZIP</strong> centroid intensity. Use the trail
+          below to move back up. Demo data is concentrated in OH / KY / IN around Cincinnati.
         </p>
       </div>
+
+      <div className="flex flex-col gap-3 rounded-lg border border-border bg-card/50 p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <nav aria-label="Map geography" className="flex flex-wrap items-center gap-1 text-sm">
+          <Button
+            type="button"
+            variant={level === "country" ? "secondary" : "ghost"}
+            size="sm"
+            className="h-8"
+            onClick={goCountry}
+          >
+            United States
+          </Button>
+          {stateFips && stateLabel && (
+            <>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+              <Button
+                type="button"
+                variant={level === "state" ? "secondary" : "ghost"}
+                size="sm"
+                className="h-8"
+                onClick={goState}
+              >
+                {stateLabel}
+              </Button>
+            </>
+          )}
+          {level === "local" && countyFips && countyBase && (
+            <>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+              <span className="px-2 font-medium">{countyBase} County</span>
+            </>
+          )}
+        </nav>
+        <div className="flex flex-wrap gap-2">
+          <span className="w-full text-xs text-muted-foreground sm:w-auto sm:py-1.5">Jump to state:</span>
+          {quickStates.map((s) => {
+            const fips = USPS_TO_STATE_FIPS[s.abbr];
+            if (!fips) return null;
+            return (
+              <Button key={s.abbr} type="button" variant="outline" size="sm" className="h-8" onClick={() => onSelectState(fips)}>
+                {s.label}
+              </Button>
+            );
+          })}
+        </div>
+      </div>
+
       <MapFilters />
-      <ScoreMap rows={filtered} settings={settings} selectedId={selectedId} onSelect={setSelectedId} />
+      <ScoreMap
+        rows={filtered}
+        settings={settings}
+        selectedId={selectedId}
+        onSelect={setSelectedId}
+        drill={{
+          level,
+          stateFips,
+          countyFips,
+          onSelectState,
+          onSelectCounty,
+        }}
+      />
       {selected && (
         <>
           <div

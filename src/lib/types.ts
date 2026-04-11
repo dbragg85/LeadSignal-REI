@@ -15,6 +15,9 @@ export type ZipArea = {
   state: string;
   latitude: number;
   longitude: number;
+  /** Five-digit county FIPS (when known) — used for county choropleth rollups. */
+  county_fips?: string | null;
+  county_name?: string | null;
   geojson_reference?: string | null;
   market_id?: string | null;
   created_at: string;

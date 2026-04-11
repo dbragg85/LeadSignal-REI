@@ -33,7 +33,7 @@ npm start       # run production server
 | Route | Purpose |
 |--------|---------|
 | `/` | Summary cards, top-ZIP chart, filter stats |
-| `/map` | Heat-style centroid map, metric filters, ZIP detail panel + rationale |
+| `/map` | **Drill-down heat map:** US states → counties → ZIP centroids (Census 2017 boundaries via `us-atlas`); breadcrumb + OH/KY/IN shortcuts |
 | `/opportunities` | Sortable/searchable table, favorites (local), CSV export, ZIP compare |
 | `/data-sources` | Source registry table (seed + CSV imports) |
 | `/strategy` | Operational notes (informational) |

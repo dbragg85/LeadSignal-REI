@@ -78,7 +78,18 @@ const SEED_ZIPS: SeedZip[] = [
   { zip: "47025", city: "Lawrenceburg", state: "IN", lat: 39.095, lng: -84.87, median_age: 41, median_income: 58000, unemployment_rate: 0.048, poverty_rate: 0.13, vacancy_rate: 0.085, foreclosure_count: 20, foreclosure_rate: 0.023, absentee_owner_rate: 0.27, tax_delinquency_rate: 0.034, code_violation_count: 105, housing_stock_median_year: 1972, population_change_pct: 0.35, affordability_stress_score: 46 },
 ];
 
+/** Demo county assignment for Cincinnati-area ZIPs (approximate for choropleth rollups). */
+function countyForZip(zip: string): { fips: string; name: string } {
+  if (zip === "45040") return { fips: "39165", name: "Warren" };
+  if (zip === "45069") return { fips: "39017", name: "Butler" };
+  if (zip === "45255") return { fips: "39025", name: "Clermont" };
+  if (zip === "41071" || zip === "41073") return { fips: "21037", name: "Campbell" };
+  if (zip === "47025") return { fips: "18029", name: "Dearborn" };
+  return { fips: "39061", name: "Hamilton" };
+}
+
 function toArea(z: SeedZip): ZipArea {
+  const c = countyForZip(z.zip);
   return {
     id: `zip-${z.zip}`,
     zip_code: z.zip,
@@ -86,6 +97,8 @@ function toArea(z: SeedZip): ZipArea {
     state: z.state,
     latitude: z.lat,
     longitude: z.lng,
+    county_fips: c.fips,
+    county_name: c.name,
     geojson_reference: null,
     market_id: DEMO_MARKETS[0]!.id,
     created_at: T,
