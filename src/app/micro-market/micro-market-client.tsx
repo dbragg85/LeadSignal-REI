@@ -4,10 +4,22 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useAppData } from "@/context/app-data-context";
+import { getMockMicroMarketComps, mockCompsFootnote } from "@/data/micro-market-mock-comps";
+import { compSearchLinks } from "@/lib/comp-search-links";
 import { buildMicroMarketAnalysis } from "@/lib/micro-market-analysis";
+import { rescoredZipEnrichedList } from "@/lib/micro-market-mock-fill";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 function PercentBar({ value }: { value: number | null }) {
   if (value == null) {
@@ -24,7 +36,8 @@ function PercentBar({ value }: { value: number | null }) {
 }
 
 export function MicroMarketClient() {
-  const { filtered } = useAppData();
+  const { filtered, settings } = useAppData();
+  const [mockMetricFill, setMockMetricFill] = useState(true);
   const router = useRouter();
   const searchParams = useSearchParams();
   const paramZip = searchParams.get("zip")?.trim() ?? "";
@@ -47,15 +60,25 @@ export function MicroMarketClient() {
     }
   }, [sortedZips, selectedZip]);
 
+  const peersForAnalysis = useMemo(
+    () => rescoredZipEnrichedList(sortedZips, settings, mockMetricFill),
+    [sortedZips, settings, mockMetricFill],
+  );
+
   const selectedRow = useMemo(
-    () => sortedZips.find((z) => z.area.zip_code === selectedZip) ?? null,
-    [sortedZips, selectedZip],
+    () => peersForAnalysis.find((z) => z.area.zip_code === selectedZip) ?? null,
+    [peersForAnalysis, selectedZip],
   );
 
   const analysis = useMemo(() => {
-    if (!selectedRow || !sortedZips.length) return null;
-    return buildMicroMarketAnalysis(selectedRow, sortedZips);
-  }, [selectedRow, sortedZips]);
+    if (!selectedRow || !peersForAnalysis.length) return null;
+    return buildMicroMarketAnalysis(selectedRow, peersForAnalysis);
+  }, [selectedRow, peersForAnalysis]);
+
+  const mockComps = useMemo(() => {
+    if (!selectedRow) return [];
+    return getMockMicroMarketComps(selectedRow.area.zip_code);
+  }, [selectedRow]);
 
   const onChangeZip = (zip: string) => {
     setSelectedZip(zip);
@@ -88,7 +111,7 @@ export function MicroMarketClient() {
             value={selectedZip}
             onChange={(e) => onChangeZip(e.target.value)}
           >
-            {sortedZips.map((z) => (
+            {peersForAnalysis.map((z) => (
               <option key={z.area.id} value={z.area.zip_code}>
                 {z.area.zip_code} — {z.area.city}, {z.area.state} (score {z.score.total_score})
               </option>
@@ -106,11 +129,41 @@ export function MicroMarketClient() {
         </div>
       </div>
 
-      {analysis && (
+      {analysis && selectedRow && (
         <>
+          <Card className="border-amber-500/40 bg-amber-500/5">
+            <CardHeader className="pb-2">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <CardTitle className="text-base">Demo metric fill-in</CardTitle>
+                  <CardDescription>
+                    When on, missing ZIP fields are filled from the <strong>bundled Cincinnati demo</strong> for this
+                    page only, and scores are recomputed so distress/ownership percentiles read “full.” Turn off to match
+                    raw loaded data (e.g. Census-only).
+                  </CardDescription>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Switch
+                    id="mock-metric-fill"
+                    checked={mockMetricFill}
+                    onCheckedChange={(c) => setMockMetricFill(c)}
+                  />
+                  <Label htmlFor="mock-metric-fill" className="text-sm font-normal cursor-pointer">
+                    Use demo fill
+                  </Label>
+                </div>
+              </div>
+            </CardHeader>
+          </Card>
+
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-lg font-semibold">{analysis.label}</h2>
             <Badge variant="secondary">vs {analysis.composite.peerCount} loaded ZIPs</Badge>
+            {mockMetricFill ? (
+              <Badge variant="outline" className="border-amber-600/50 text-amber-950 dark:text-amber-100">
+                Preview metrics
+              </Badge>
+            ) : null}
           </div>
           {analysis.countyLine && <p className="text-sm text-muted-foreground">{analysis.countyLine}</p>}
 
@@ -192,6 +245,69 @@ export function MicroMarketClient() {
 
           <Card>
             <CardHeader>
+              <CardTitle className="text-base">Sample comps (mock)</CardTitle>
+              <CardDescription>{mockCompsFootnote(selectedRow.area.city, selectedRow.area.state, analysis.zip_code)}</CardDescription>
+            </CardHeader>
+            <CardContent className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Address</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Beds</TableHead>
+                    <TableHead className="text-right">Baths</TableHead>
+                    <TableHead className="text-right">Sq ft</TableHead>
+                    <TableHead className="text-right">Year</TableHead>
+                    <TableHead className="text-right">Price</TableHead>
+                    <TableHead>Date</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {mockComps.map((c) => (
+                    <TableRow key={c.id}>
+                      <TableCell className="font-medium">{c.address}</TableCell>
+                      <TableCell>
+                        <Badge variant={c.status === "sold" ? "secondary" : "outline"}>{c.status}</Badge>
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">{c.beds}</TableCell>
+                      <TableCell className="text-right tabular-nums">{c.baths}</TableCell>
+                      <TableCell className="text-right tabular-nums">{c.sqft.toLocaleString()}</TableCell>
+                      <TableCell className="text-right tabular-nums">{c.year_built}</TableCell>
+                      <TableCell className="text-right tabular-nums">${c.price.toLocaleString()}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{c.date_label}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Comp research (you run it)</CardTitle>
+              <CardDescription>
+                Built-in <strong>automated comps</strong> need an MLS or paid sales feed (license + API). These links open
+                public search pages for this ZIP so you can pick true comps (bed/bath, condition, distance) yourself.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-2">
+              {compSearchLinks(analysis.zip_code).map((l) => (
+                <a
+                  key={l.id}
+                  href={l.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center rounded-md border border-border bg-card px-3 py-2 text-sm font-medium hover:bg-muted/80"
+                >
+                  {l.label}
+                  <span className="sr-only"> (opens in new tab)</span>
+                </a>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
               <CardTitle className="text-base">Field checklist</CardTitle>
               <CardDescription>Turn ZIP intelligence into deals — underwriting and ground truth.</CardDescription>
             </CardHeader>
@@ -210,6 +326,15 @@ export function MicroMarketClient() {
             </CardHeader>
             <CardContent>
               <ul className="list-inside list-disc space-y-1 text-xs text-muted-foreground">
+                {mockMetricFill ? (
+                  <li>
+                    Demo metric fill-in is on — null fields were patched from the bundled demo prototype where available;
+                    rankings reflect the merged dataset on this page only.
+                  </li>
+                ) : null}
+                <li>
+                  The sample comps table is entirely synthetic — use the external links or your MLS for real sales.
+                </li>
                 {analysis.caveats.map((c, i) => (
                   <li key={i}>{c}</li>
                 ))}

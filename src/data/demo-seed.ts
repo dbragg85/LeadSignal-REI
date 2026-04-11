@@ -157,6 +157,12 @@ export const DEMO_ZIP_AREAS: ZipArea[] = SEED_ZIPS.map(toArea);
 
 export const DEMO_ZIP_METRICS: ZipMetrics[] = SEED_ZIPS.map((z) => toMetrics(`zip-${z.zip}`, z));
 
+/** Metrics row from the bundled Cincinnati demo for this ZIP, if any (used to fill gaps in Micro-market mock mode). */
+export function getDemoZipMetricsPrototype(zip: string): ZipMetrics | null {
+  const id = `zip-${zip.trim()}`;
+  return DEMO_ZIP_METRICS.find((m) => m.zip_area_id === id) ?? null;
+}
+
 export const DEMO_NOTES_SEED = SEED_ZIPS.filter((z) => z.note)
   .map((z) => ({
     id: `note-${z.zip}`,

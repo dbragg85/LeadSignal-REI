@@ -206,8 +206,9 @@ export function buildMicroMarketAnalysis(selected: ZipEnriched, peers: ZipEnrich
   }
 
   const caveats = [
-    "Analysis is **ZIP (ZCTA) level** — not a block or tract. Use it to prioritize geography, not to infer any specific household.",
-    "Peers are **only ZIPs currently loaded** in LeadSignal (demo, Census refresh, or your imports). Widen or change imports to change benchmarks.",
+    "Analysis is ZIP (ZCTA) level — not a block or tract. Use it to prioritize geography, not to infer any specific household.",
+    "Peers are only ZIPs currently loaded in LeadSignal (demo, Census refresh, or your imports). Widen or change imports to change benchmarks.",
+    "Comparable sales are not computed in-app without a licensed MLS or property-data API — use external search or your data vendor.",
     "Not investment, legal, or tax advice — confirm numbers with primary sources before offers.",
   ];
 
