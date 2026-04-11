@@ -9,6 +9,7 @@ import { ThemeToggle } from "./theme-toggle";
 const nav = [
   { href: "/", label: "Dashboard" },
   { href: "/map", label: "Map" },
+  { href: "/counties", label: "Counties" },
   { href: "/opportunities", label: "Opportunities" },
   { href: "/micro-market", label: "Micro-market" },
   { href: "/prospects", label: "Prospects" },

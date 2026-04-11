@@ -35,7 +35,8 @@ npm start       # run production server
 | Route | Purpose |
 |--------|---------|
 | `/` | Summary cards, top-ZIP chart, filter stats |
-| `/map` | **Drill-down heat map:** US states → counties → ZIP centroids (Census 2017 boundaries via `us-atlas`); breadcrumb + OH/KY/IN shortcuts |
+| `/map` | **Drill-down heat map:** US states → counties → ZIP centroids; nationwide **mock** county/state fill when no ZIPs loaded (FIPS-seeded) |
+| `/counties` | Searchable table of **all** atlas counties with synthetic metrics (same generator as map fallback) |
 | `/opportunities` | Sortable/searchable table, favorites (local), CSV export, ZIP compare |
 | `/micro-market` | ZIP vs peers, optional demo metric fill-in, mock sample comps table, field checklist |
 | `/prospects` | Imported seller leads (your CSV); export; optional ZIP screening score |

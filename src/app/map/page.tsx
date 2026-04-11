@@ -8,6 +8,8 @@ import { ScoreMap } from "@/components/map/score-map";
 import { ZipDetailPanel } from "@/components/map/zip-detail-panel";
 import { Button } from "@/components/ui/button";
 import { useAppData } from "@/context/app-data-context";
+import { normalizeCountyFips } from "@/lib/county-fips";
+import { countyNameFromFips } from "@/lib/us-atlas-features";
 import { STATE_FIPS_TO_NAME, USPS_TO_STATE_FIPS } from "@/lib/usps-fips";
 
 export default function MapPage() {
@@ -55,8 +57,10 @@ export default function MapPage() {
 
   const countyDisplayName = useMemo(() => {
     if (!countyFips) return null;
-    const row = filtered.find((z) => z.area.county_fips === countyFips);
-    return row?.area.county_name ?? countyFips;
+    const want = countyFips.padStart(5, "0");
+    const row = filtered.find((z) => normalizeCountyFips(z.area.county_fips) === want);
+    if (row?.area.county_name) return row.area.county_name;
+    return countyNameFromFips(want) ?? countyFips;
   }, [countyFips, filtered]);
 
   const quickStates = [
@@ -70,9 +74,11 @@ export default function MapPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Map</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-          <strong>Country</strong> view shows where loaded ZIP scores average higher (rough “where to dig first”). Click a
-          state for <strong>county</strong> choropleths, then a county for <strong>ZIP</strong> centroids. Same data as the
-          table — area patterns only, not seller identities. Demo focus: OH / KY / IN around Cincinnati.
+          <strong>Country</strong> view colors every state; <strong>state</strong> view colors every county. Where you have
+          loaded ZIPs, colors use their average score; elsewhere counties and states use a <strong>FIPS-seeded mock</strong>{" "}
+          so the whole US is visible. <strong>ZIP</strong> dots still come only from your dataset. Browse all county mock
+          rows under <a className="underline underline-offset-2 font-medium text-foreground" href="/counties">Counties</a>
+          . Demo ZIP focus: OH / KY / IN around Cincinnati.
         </p>
       </div>
 

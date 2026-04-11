@@ -12,6 +12,11 @@ import {
   useMap,
 } from "react-leaflet";
 import { scoreToColor } from "@/lib/map-colors";
+import { normalizeCountyFips } from "@/lib/county-fips";
+import {
+  mockCountyOpportunityScore,
+  mockStateAverageFromCounties,
+} from "@/lib/mock-us-county";
 import { getUsAtlasFeatureCollections } from "@/lib/us-atlas-features";
 import type { AppSettings, ZipEnriched } from "@/lib/types";
 import { USPS_TO_STATE_FIPS } from "@/lib/usps-fips";
@@ -62,7 +67,7 @@ function avgByState(rows: ZipEnriched[]): Map<string, number> {
 function avgByCounty(rows: ZipEnriched[]): Map<string, number> {
   const acc = new Map<string, { sum: number; n: number }>();
   for (const r of rows) {
-    const fips = r.area.county_fips;
+    const fips = normalizeCountyFips(r.area.county_fips);
     if (!fips) continue;
     const s = r.score.total_score;
     const cur = acc.get(fips) ?? { sum: 0, n: 0 };
@@ -78,7 +83,16 @@ function avgByCounty(rows: ZipEnriched[]): Map<string, number> {
 }
 
 function featureById(fc: FeatureCollection, id: string) {
-  return fc.features.find((f) => String(f.id) === id) ?? null;
+  const want = id.replace(/\D/g, "").padStart(5, "0").slice(-5);
+  return (
+    fc.features.find((f) => {
+      const fid = String(f.id ?? "")
+        .replace(/\D/g, "")
+        .padStart(5, "0")
+        .slice(-5);
+      return fid === want;
+    }) ?? null
+  );
 }
 
 function MapFitController({
@@ -133,6 +147,15 @@ export default function HeatMapClient({ rows, settings, selectedId, onSelect, dr
   const stateScores = useMemo(() => avgByState(rows), [rows]);
   const countyScores = useMemo(() => avgByCounty(rows), [rows]);
 
+  const mockStateAvgById = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const f of statesFc.features) {
+      const sid = String(f.id ?? "");
+      if (sid) m.set(sid, mockStateAverageFromCounties(sid, countiesFc));
+    }
+    return m;
+  }, [statesFc, countiesFc]);
+
   const countySubset = useMemo(() => {
     if (!drill.stateFips) return { type: "FeatureCollection", features: [] } as FeatureCollection;
     return {
@@ -143,7 +166,8 @@ export default function HeatMapClient({ rows, settings, selectedId, onSelect, dr
 
   const localRows = useMemo(() => {
     if (drill.level !== "local" || !drill.countyFips) return [];
-    return rows.filter((r) => r.area.county_fips === drill.countyFips);
+    const want = drill.countyFips.padStart(5, "0");
+    return rows.filter((r) => normalizeCountyFips(r.area.county_fips) === want);
   }, [rows, drill.level, drill.countyFips]);
 
   const maxLocal = useMemo(
@@ -161,26 +185,31 @@ export default function HeatMapClient({ rows, settings, selectedId, onSelect, dr
   const stateStyle = useCallback(
     (feat: Feature) => {
       const id = String(feat.id ?? "");
-      const score = stateScores.get(id);
-      const fill = score != null ? scoreToColor(score, scale) : "#cbd5e1";
+      const fromZips = stateScores.get(id);
+      const score = fromZips ?? mockStateAvgById.get(id) ?? 45;
+      const fill = scoreToColor(score, scale);
       return {
         fillColor: fill,
-        fillOpacity: score != null ? 0.72 : 0.35,
+        fillOpacity: fromZips != null ? 0.72 : 0.62,
         color: "#475569",
         weight: 0.9,
       };
     },
-    [stateScores, scale],
+    [stateScores, mockStateAvgById, scale],
   );
 
   const countyStyle = useCallback(
     (feat: Feature) => {
-      const id = String(feat.id ?? "");
-      const score = countyScores.get(id);
-      const fill = score != null ? scoreToColor(score, scale) : "#cbd5e1";
+      const id = String(feat.id ?? "")
+        .replace(/\D/g, "")
+        .padStart(5, "0")
+        .slice(-5);
+      const fromZips = countyScores.get(id);
+      const score = fromZips ?? mockCountyOpportunityScore(id);
+      const fill = scoreToColor(score, scale);
       return {
         fillColor: fill,
-        fillOpacity: score != null ? 0.75 : 0.4,
+        fillOpacity: fromZips != null ? 0.75 : 0.65,
         color: "#64748b",
         weight: 0.6,
       };
@@ -198,14 +227,17 @@ export default function HeatMapClient({ rows, settings, selectedId, onSelect, dr
         },
       });
       const id = String(feat.id ?? "");
-      const score = stateScores.get(id);
+      const fromZips = stateScores.get(id);
+      const score = fromZips ?? mockStateAvgById.get(id) ?? 45;
+      const src =
+        fromZips != null ? "Avg of loaded ZIPs" : "Synthetic state avg (county mock)";
       const name = (feat.properties as { name?: string })?.name ?? id;
       layer.bindTooltip(
-        `<div class="text-xs"><div class="font-semibold">${name}</div><div>${score != null ? `Avg score: ${score}` : "No ZIP data loaded"}</div><div class="text-muted-foreground mt-0.5">Click to open counties</div></div>`,
+        `<div class="text-xs"><div class="font-semibold">${name}</div><div>Score: ${score}</div><div class="text-muted-foreground mt-0.5">${src}</div><div class="text-muted-foreground mt-0.5">Click to open counties</div></div>`,
         { sticky: true, opacity: 0.95 },
       );
     },
-    [drill, stateScores],
+    [drill, stateScores, mockStateAvgById],
   );
 
   const onEachCounty = useCallback(
@@ -213,15 +245,23 @@ export default function HeatMapClient({ rows, settings, selectedId, onSelect, dr
       layer.on({
         click: (e: L.LeafletMouseEvent) => {
           L.DomEvent.stopPropagation(e);
-          const id = String(feat.id ?? "");
+          const id = String(feat.id ?? "")
+            .replace(/\D/g, "")
+            .padStart(5, "0")
+            .slice(-5);
           if (id) drill.onSelectCounty(id);
         },
       });
-      const id = String(feat.id ?? "");
-      const score = countyScores.get(id);
+      const id = String(feat.id ?? "")
+        .replace(/\D/g, "")
+        .padStart(5, "0")
+        .slice(-5);
+      const fromZips = countyScores.get(id);
+      const score = fromZips ?? mockCountyOpportunityScore(id);
+      const src = fromZips != null ? "Avg of loaded ZIPs" : "Synthetic county mock";
       const name = (feat.properties as { name?: string })?.name ?? id;
       layer.bindTooltip(
-        `<div class="text-xs"><div class="font-semibold">${name} County</div><div>${score != null ? `Avg score: ${score}` : "No ZIP data in county"}</div><div class="text-muted-foreground mt-0.5">Click for ZIP heat</div></div>`,
+        `<div class="text-xs"><div class="font-semibold">${name} County</div><div>Score: ${score}</div><div class="text-muted-foreground mt-0.5">${src}</div><div class="text-muted-foreground mt-0.5">Click for ZIP heat</div></div>`,
         { sticky: true, opacity: 0.95 },
       );
     },
@@ -300,8 +340,8 @@ export default function HeatMapClient({ rows, settings, selectedId, onSelect, dr
 
       <div className="pointer-events-none absolute bottom-3 left-3 max-w-[220px] rounded-md border border-border bg-card/95 px-3 py-2 text-xs shadow-sm backdrop-blur">
         <div className="font-medium text-foreground">
-          {drill.level === "country" && "State heat (avg ZIP score)"}
-          {drill.level === "state" && "County heat (avg ZIP score)"}
+          {drill.level === "country" && "State heat (ZIP avg or mock)"}
+          {drill.level === "state" && "County heat (ZIP avg or mock)"}
           {drill.level === "local" && "ZIP-level heat"}
         </div>
         <div className="mt-1 flex items-center gap-2">
@@ -321,7 +361,7 @@ export default function HeatMapClient({ rows, settings, selectedId, onSelect, dr
           <a className="pointer-events-auto underline" href="https://github.com/topojson/us-atlas">
             us-atlas
           </a>
-          . Gray = no loaded ZIPs in that area.
+          . Where you have no loaded ZIPs, counties/states use deterministic <strong>mock</strong> scores (FIPS-seeded).
         </p>
       </div>
     </div>
