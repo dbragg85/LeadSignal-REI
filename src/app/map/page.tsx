@@ -8,8 +8,7 @@ import { ScoreMap } from "@/components/map/score-map";
 import { ZipDetailPanel } from "@/components/map/zip-detail-panel";
 import { Button } from "@/components/ui/button";
 import { useAppData } from "@/context/app-data-context";
-import { countyNameFromFips, stateNameFromFips } from "@/lib/us-atlas-features";
-import { USPS_TO_STATE_FIPS } from "@/lib/usps-fips";
+import { STATE_FIPS_TO_NAME, USPS_TO_STATE_FIPS } from "@/lib/usps-fips";
 
 export default function MapPage() {
   const { filtered, settings, notesForZip } = useAppData();
@@ -52,8 +51,13 @@ export default function MapPage() {
     setSelectedId(null);
   };
 
-  const stateLabel = stateNameFromFips(stateFips);
-  const countyBase = countyNameFromFips(countyFips);
+  const stateLabel = stateFips ? STATE_FIPS_TO_NAME[stateFips] ?? stateFips : null;
+
+  const countyDisplayName = useMemo(() => {
+    if (!countyFips) return null;
+    const row = filtered.find((z) => z.area.county_fips === countyFips);
+    return row?.area.county_name ?? countyFips;
+  }, [countyFips, filtered]);
 
   const quickStates = [
     { abbr: "OH", label: "Ohio" },
@@ -97,10 +101,12 @@ export default function MapPage() {
               </Button>
             </>
           )}
-          {level === "local" && countyFips && countyBase && (
+          {level === "local" && countyFips && countyDisplayName && (
             <>
               <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-              <span className="px-2 font-medium">{countyBase} County</span>
+              <span className="px-2 font-medium">
+                {countyDisplayName.includes("County") ? countyDisplayName : `${countyDisplayName} County`}
+              </span>
             </>
           )}
         </nav>

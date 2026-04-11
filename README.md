@@ -23,6 +23,8 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+**If the browser shows “This page isn’t working” / connection errors:** the dev server is not running or port 3000 is in use. In the project folder run `npm run dev`, wait for “Ready”, then reload. To avoid Turbopack issues on some machines, try `npm run dev:webpack` or another port: `npx next dev --turbopack -p 3001`.
+
 ```bash
 npm run build   # production build
 npm start       # run production server
