@@ -1,6 +1,6 @@
 "use client";
 
-import type { Feature, FeatureCollection, GeoJsonObject } from "geojson";
+import type { Feature, FeatureCollection, GeoJsonObject, MultiPolygon, Polygon } from "geojson";
 import L from "leaflet";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
@@ -19,8 +19,9 @@ import {
 } from "@/lib/mock-us-county";
 import { getUsAtlasFeatureCollections } from "@/lib/us-atlas-features";
 import type { AppSettings, ZipEnriched } from "@/lib/types";
-import { USPS_TO_STATE_FIPS } from "@/lib/usps-fips";
+import { STATE_FIPS_TO_NAME, USPS_TO_STATE_FIPS } from "@/lib/usps-fips";
 import { UsZctaHeatLayer } from "@/components/map/us-zcta-heat-layer";
+import { Button } from "@/components/ui/button";
 
 import "leaflet/dist/leaflet.css";
 
@@ -32,6 +33,10 @@ export type HeatMapDrillProps = {
   countyFips: string | null;
   onSelectState: (stateFips: string) => void;
   onSelectCounty: (countyFips: string) => void;
+  /** Return to US-wide map (all states). */
+  onGoCountry: () => void;
+  /** Return to county list for the current state. */
+  onGoState: () => void;
 };
 
 type Props = {
@@ -141,6 +146,49 @@ function MapFitController({
   return null;
 }
 
+function polygonClipFeature(
+  fc: FeatureCollection,
+  id: string,
+): Feature<Polygon | MultiPolygon> | null {
+  const f = featureById(fc, id);
+  if (!f?.geometry) return null;
+  const g = f.geometry;
+  if (g.type !== "Polygon" && g.type !== "MultiPolygon") return null;
+  return f as Feature<Polygon | MultiPolygon>;
+}
+
+function MapDrillNav({ drill }: { drill: HeatMapDrillProps }) {
+  const stateLabel = drill.stateFips
+    ? (STATE_FIPS_TO_NAME[drill.stateFips] ?? `State ${drill.stateFips}`)
+    : null;
+  if (drill.level === "country") return null;
+
+  return (
+    <div className="pointer-events-auto absolute right-2 top-2 z-[1000] flex max-w-[min(100%,240px)] flex-col gap-2 sm:right-3 sm:top-3">
+      {drill.level === "local" && stateLabel && (
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          className="h-9 justify-center shadow-md"
+          onClick={() => drill.onGoState()}
+        >
+          ← {stateLabel} counties
+        </Button>
+      )}
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="h-9 justify-center bg-card/95 shadow-md backdrop-blur-sm"
+        onClick={() => drill.onGoCountry()}
+      >
+        ← United States
+      </Button>
+    </div>
+  );
+}
+
 /**
  * Leaflet measures the container on first paint; on phones the size is often wrong until the
  * browser finishes layout (URL bar, rotation, flex parents). Without invalidateSize(), tiles stay
@@ -203,6 +251,34 @@ export default function HeatMapClient({ rows, settings, selectedId, onSelect, dr
     } as FeatureCollection;
   }, [countiesFc, drill.stateFips]);
 
+  const stateClipFeature = useMemo(
+    () => (drill.stateFips ? polygonClipFeature(statesFc, drill.stateFips) : null),
+    [statesFc, drill.stateFips],
+  );
+
+  const countyClipFeature = useMemo(
+    () => (drill.countyFips ? polygonClipFeature(countiesFc, drill.countyFips) : null),
+    [countiesFc, drill.countyFips],
+  );
+
+  const heatClipFeature = useMemo(() => {
+    if (drill.level === "local") return countyClipFeature;
+    if (drill.level === "state") return stateClipFeature;
+    return null;
+  }, [drill.level, stateClipFeature, countyClipFeature]);
+
+  const showZctaHeat =
+    drill.level === "country" ||
+    (drill.level === "state" && stateClipFeature != null) ||
+    (drill.level === "local" && countyClipFeature != null);
+
+  const localCountyFc = useMemo((): FeatureCollection | null => {
+    if (drill.level !== "local" || !drill.countyFips) return null;
+    const f = featureById(countiesFc, drill.countyFips);
+    if (!f) return null;
+    return { type: "FeatureCollection", features: [f] };
+  }, [drill.level, drill.countyFips, countiesFc]);
+
   const localRows = useMemo(() => {
     if (drill.level !== "local" || !drill.countyFips) return [];
     const want = drill.countyFips.padStart(5, "0");
@@ -232,24 +308,26 @@ export default function HeatMapClient({ rows, settings, selectedId, onSelect, dr
     };
   }, []);
 
-  const countyStyle = useCallback(
-    (feat: Feature) => {
-      const id = String(feat.id ?? "")
-        .replace(/\D/g, "")
-        .padStart(5, "0")
-        .slice(-5);
-      const fromZips = countyScores.get(id);
-      const score = fromZips ?? mockCountyOpportunityScore(id);
-      const fill = scoreToColor(score, scale);
-      return {
-        fillColor: fill,
-        fillOpacity: fromZips != null ? 0.75 : 0.65,
-        color: "#64748b",
-        weight: 0.6,
-      };
-    },
-    [countyScores, scale],
-  );
+  /** State drill: county boundaries only so ZCTA heat reads like the US view. */
+  const countyOutlineOnlyStyle = useCallback(() => {
+    return {
+      fillOpacity: 0,
+      fillColor: "#020617",
+      color: "#64748b",
+      weight: 0.75,
+      opacity: 0.95,
+    };
+  }, []);
+
+  const countyOutlineLocalStyle = useCallback(() => {
+    return {
+      fillOpacity: 0,
+      fillColor: "#020617",
+      color: "#475569",
+      weight: 1.25,
+      opacity: 1,
+    };
+  }, []);
 
   const onEachState = useCallback(
     (feat: Feature, layer: L.Layer) => {
@@ -321,24 +399,39 @@ export default function HeatMapClient({ rows, settings, selectedId, onSelect, dr
           countiesFc={countiesFc}
         />
 
+        {showZctaHeat && (
+          <UsZctaHeatLayer
+            rows={rows}
+            mapColors={scale}
+            clipToFeature={drill.level === "country" ? null : heatClipFeature}
+            heatRadius={drill.level === "country" ? 14 : drill.level === "state" ? 12 : 10}
+            heatBlur={drill.level === "country" ? 18 : drill.level === "state" ? 15 : 12}
+          />
+        )}
+
         {drill.level === "country" && (
-          <>
-            <UsZctaHeatLayer rows={rows} mapColors={scale} />
-            <GeoJSON
-              key="states"
-              data={statesFc as GeoJsonObject}
-              style={stateCountryOutlineStyle as never}
-              onEachFeature={onEachState as never}
-            />
-          </>
+          <GeoJSON
+            key="states"
+            data={statesFc as GeoJsonObject}
+            style={stateCountryOutlineStyle as never}
+            onEachFeature={onEachState as never}
+          />
         )}
 
         {drill.level === "state" && countySubset.features.length > 0 && (
           <GeoJSON
             key={`counties-${drill.stateFips}`}
             data={countySubset as GeoJsonObject}
-            style={countyStyle as never}
+            style={countyOutlineOnlyStyle as never}
             onEachFeature={onEachCounty as never}
+          />
+        )}
+
+        {drill.level === "local" && localCountyFc && (
+          <GeoJSON
+            key={`county-outline-${drill.countyFips}`}
+            data={localCountyFc as GeoJsonObject}
+            style={countyOutlineLocalStyle as never}
           />
         )}
 
@@ -376,11 +469,13 @@ export default function HeatMapClient({ rows, settings, selectedId, onSelect, dr
           })}
       </MapContainer>
 
+      <MapDrillNav drill={drill} />
+
       <div className="pointer-events-none absolute bottom-3 left-3 max-w-[220px] rounded-md border border-border bg-card/95 px-3 py-2 text-xs shadow-sm backdrop-blur">
         <div className="font-medium text-foreground">
           {drill.level === "country" && "US ZCTA heat (~33k) + state outlines"}
-          {drill.level === "state" && "County heat (ZIP avg or mock)"}
-          {drill.level === "local" && "ZIP-level heat"}
+          {drill.level === "state" && "ZCTA heat in state + county outlines"}
+          {drill.level === "local" && "ZCTA heat in county + your ZIP dots"}
         </div>
         <div className="mt-1 flex items-center gap-2">
           <span className="h-3 w-8 rounded-sm" style={{ background: scale.low }} />
@@ -395,13 +490,12 @@ export default function HeatMapClient({ rows, settings, selectedId, onSelect, dr
           <span>Higher</span>
         </div>
         <p className="mt-2 text-[10px] text-muted-foreground leading-snug">
-          Country view: ZCTA internal points from US Census 2020 Gazetteer (one point per ZCTA, not delivery ZIP
-          polygons). Intensity uses your loaded ZIP scores where present; otherwise a deterministic{" "}
-          <strong>mock</strong> from the ZCTA code. State lines: cartographic (2017) via{" "}
+          ZCTA internal points from US Census 2020 Gazetteer (clipped to the state or county you open). Scores use your
+          loaded ZIPs where present; otherwise a deterministic <strong>mock</strong> from the ZCTA code. Boundaries via{" "}
           <a className="pointer-events-auto underline" href="https://github.com/topojson/us-atlas">
             us-atlas
           </a>
-          . County/state drill levels still blend loaded ZIP averages with FIPS-seeded county mock.
+          . Use <strong>←</strong> buttons on the map to jump back to the US or county list.
         </p>
       </div>
     </div>

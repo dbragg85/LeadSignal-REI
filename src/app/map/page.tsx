@@ -67,6 +67,7 @@ export default function MapPage() {
     { abbr: "OH", label: "Ohio" },
     { abbr: "KY", label: "Kentucky" },
     { abbr: "IN", label: "Indiana" },
+    { abbr: "WV", label: "West Virginia" },
   ] as const;
 
   return (
@@ -74,11 +75,11 @@ export default function MapPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Map</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-          <strong>Country</strong> view colors every state; <strong>state</strong> view colors every county. Where you have
-          loaded ZIPs, colors use their average score; elsewhere counties and states use a <strong>FIPS-seeded mock</strong>{" "}
-          so the whole US is visible. <strong>ZIP</strong> dots still come only from your dataset. Browse all county mock
-          rows under <a className="underline underline-offset-2 font-medium text-foreground" href="/counties">Counties</a>
-          . Demo ZIP focus: OH / KY / IN around Cincinnati.
+          <strong>Country</strong> shows US-wide ZCTA heat with state outlines. <strong>State</strong> zooms to that state with
+          the same ZIP heat (clipped) plus county outlines—click a county to drill. <strong>County</strong> view clips heat to
+          the county and overlays dots for ZIPs in your dataset. Use the <strong>←</strong> controls on the map (or the
+          breadcrumb) to step back. Browse county mock rows under{" "}
+          <a className="underline underline-offset-2 font-medium text-foreground" href="/counties">Counties</a>.
         </p>
       </div>
 
@@ -110,9 +111,16 @@ export default function MapPage() {
           {level === "local" && countyFips && countyDisplayName && (
             <>
               <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-              <span className="px-2 font-medium">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 max-w-[min(100%,220px)] truncate font-medium"
+                title={`Back to ${stateLabel ?? "state"} counties`}
+                onClick={goState}
+              >
                 {countyDisplayName.includes("County") ? countyDisplayName : `${countyDisplayName} County`}
-              </span>
+              </Button>
             </>
           )}
         </nav>
@@ -142,6 +150,8 @@ export default function MapPage() {
           countyFips,
           onSelectState,
           onSelectCounty,
+          onGoCountry: goCountry,
+          onGoState: goState,
         }}
       />
       {selected && (

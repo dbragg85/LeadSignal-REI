@@ -1,5 +1,8 @@
 "use client";
 
+import booleanPointInPolygon from "@turf/boolean-point-in-polygon";
+import { point } from "@turf/helpers";
+import type { Feature, MultiPolygon, Polygon } from "geojson";
 import L from "leaflet";
 import type { HeatLayer } from "leaflet";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -29,7 +32,6 @@ function ensureLeafletHeat(): Promise<typeof L> {
       const mod = await import("leaflet");
       const Le = mod.default as typeof L;
       (globalThis as unknown as { L: typeof Le }).L = Le;
-      // Side-effect: registers L.heatLayer (no official typings).
       // @ts-expect-error -- untyped UMD bundle
       await import("leaflet.heat/dist/leaflet-heat.js");
       return Le;
@@ -38,12 +40,24 @@ function ensureLeafletHeat(): Promise<typeof L> {
   return leafletHeatReady;
 }
 
+type ClipFeature = Feature<Polygon | MultiPolygon>;
+
 type Props = {
   rows: ZipEnriched[];
   mapColors: AppSettings["mapColors"];
+  /** When set, only points inside this polygon (state or county) are drawn. */
+  clipToFeature: ClipFeature | null;
+  heatRadius?: number;
+  heatBlur?: number;
 };
 
-export function UsZctaHeatLayer({ rows, mapColors }: Props) {
+export function UsZctaHeatLayer({
+  rows,
+  mapColors,
+  clipToFeature,
+  heatRadius = 14,
+  heatBlur = 18,
+}: Props) {
   const map = useMap();
   const [centroids, setCentroids] = useState<CentroidsFile | null>(null);
   const layerRef = useRef<HeatLayer | null>(null);
@@ -71,14 +85,27 @@ export function UsZctaHeatLayer({ rows, mapColors }: Props) {
       zipScores.set(z, Math.round(sum / n));
     }
 
-    return centroids.points.map(([z, lat, lng]) => {
+    let pts = centroids.points;
+    if (clipToFeature?.geometry) {
+      pts = pts.filter(([, lat, lng]) => {
+        try {
+          return booleanPointInPolygon(point([lng, lat]), clipToFeature);
+        } catch {
+          return false;
+        }
+      });
+    }
+
+    if (pts.length === 0) return [];
+
+    return pts.map(([z, lat, lng]) => {
       const norm = z.padStart(5, "0");
       const fromRows = zipScores.get(norm);
       const score = fromRows ?? mockZctaOpportunityScore(norm);
       const intensity = Math.max(0.06, score / 100);
       return [lat, lng, intensity];
     });
-  }, [centroids, rows]);
+  }, [centroids, rows, clipToFeature]);
 
   useEffect(() => {
     return () => {
@@ -90,7 +117,7 @@ export function UsZctaHeatLayer({ rows, mapColors }: Props) {
   }, [map]);
 
   useEffect(() => {
-    if (!latlngs) return;
+    if (latlngs === null) return;
 
     let cancelled = false;
     const gradient: Record<number, string> = {
@@ -99,18 +126,25 @@ export function UsZctaHeatLayer({ rows, mapColors }: Props) {
       1: mapColors.high,
     };
     const options = {
-      radius: 14,
-      blur: 18,
+      radius: heatRadius,
+      blur: heatBlur,
       max: 1,
       maxZoom: 18,
       minOpacity: 0.32,
       gradient,
     };
 
-    void ensureLeafletHeat().then((L) => {
+    void ensureLeafletHeat().then((Lheat) => {
       if (cancelled) return;
+      if (latlngs.length === 0) {
+        if (layerRef.current) {
+          map.removeLayer(layerRef.current);
+          layerRef.current = null;
+        }
+        return;
+      }
       if (!layerRef.current) {
-        layerRef.current = L.heatLayer(latlngs, options).addTo(map);
+        layerRef.current = Lheat.heatLayer(latlngs, options).addTo(map);
         return;
       }
       layerRef.current.setLatLngs(latlngs);
@@ -121,7 +155,7 @@ export function UsZctaHeatLayer({ rows, mapColors }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [latlngs, map, mapColors.high, mapColors.low, mapColors.mid]);
+  }, [latlngs, map, mapColors.high, mapColors.low, mapColors.mid, heatRadius, heatBlur]);
 
   return null;
 }
