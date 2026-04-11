@@ -10,6 +10,7 @@ import {
 } from "recharts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAppData } from "@/context/app-data-context";
+import { DEMO_BUNDLED_ZIP_COUNT } from "@/data/demo-seed";
 
 export function SummarySection() {
   const { enriched, filtered, markets, lastRefreshLabel } = useAppData();
@@ -40,7 +41,10 @@ export function SummarySection() {
             <CardDescription>ZIP codes scored</CardDescription>
             <CardTitle className="text-3xl tabular-nums">{enriched.length}</CardTitle>
           </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">After imports and demo seed</CardContent>
+          <CardContent className="text-xs text-muted-foreground">
+            Bundled demo = {DEMO_BUNDLED_ZIP_COUNT} ZCTAs (Cincinnati / NKY / Butler + neighbors). Filters may reduce the
+            count; CSV import adds more.
+          </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">

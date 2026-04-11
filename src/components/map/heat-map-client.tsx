@@ -20,6 +20,7 @@ import {
 import { getUsAtlasFeatureCollections } from "@/lib/us-atlas-features";
 import type { AppSettings, ZipEnriched } from "@/lib/types";
 import { USPS_TO_STATE_FIPS } from "@/lib/usps-fips";
+import { UsZctaHeatLayer } from "@/components/map/us-zcta-heat-layer";
 
 import "leaflet/dist/leaflet.css";
 
@@ -140,6 +141,44 @@ function MapFitController({
   return null;
 }
 
+/**
+ * Leaflet measures the container on first paint; on phones the size is often wrong until the
+ * browser finishes layout (URL bar, rotation, flex parents). Without invalidateSize(), tiles stay
+ * misaligned or blank — the usual “map works on desktop but not mobile” issue.
+ */
+function MapInvalidateSize() {
+  const map = useMap();
+
+  useEffect(() => {
+    const fix = () => {
+      map.invalidateSize({ animate: false });
+    };
+
+    fix();
+    const raf = requestAnimationFrame(fix);
+    const tShort = window.setTimeout(fix, 50);
+    const tLong = window.setTimeout(fix, 400);
+
+    window.addEventListener("resize", fix);
+    window.addEventListener("orientationchange", fix);
+
+    const el = map.getContainer();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(fix) : null;
+    ro?.observe(el);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(tShort);
+      window.clearTimeout(tLong);
+      window.removeEventListener("resize", fix);
+      window.removeEventListener("orientationchange", fix);
+      ro?.disconnect();
+    };
+  }, [map]);
+
+  return null;
+}
+
 export default function HeatMapClient({ rows, settings, selectedId, onSelect, drill }: Props) {
   const scale = settings.mapColors;
   const { statesFc, countiesFc } = useMemo(() => getUsAtlasFeatureCollections(), []);
@@ -182,21 +221,16 @@ export default function HeatMapClient({ rows, settings, selectedId, onSelect, dr
     [onSelect, selectedId],
   );
 
-  const stateStyle = useCallback(
-    (feat: Feature) => {
-      const id = String(feat.id ?? "");
-      const fromZips = stateScores.get(id);
-      const score = fromZips ?? mockStateAvgById.get(id) ?? 45;
-      const fill = scoreToColor(score, scale);
-      return {
-        fillColor: fill,
-        fillOpacity: fromZips != null ? 0.72 : 0.62,
-        color: "#475569",
-        weight: 0.9,
-      };
-    },
-    [stateScores, mockStateAvgById, scale],
-  );
+  /** At country zoom, ZCTA heat carries color; states are outline-only for drill targets. */
+  const stateCountryOutlineStyle = useCallback(() => {
+    return {
+      fillOpacity: 0,
+      fillColor: "#020617",
+      color: "#334155",
+      weight: 1.15,
+      opacity: 0.92,
+    };
+  }, []);
 
   const countyStyle = useCallback(
     (feat: Feature) => {
@@ -272,8 +306,9 @@ export default function HeatMapClient({ rows, settings, selectedId, onSelect, dr
   const zoom = drill.level === "country" ? 4 : drill.level === "state" ? 7 : 10;
 
   return (
-    <div className="relative h-[min(72vh,620px)] w-full overflow-hidden rounded-lg border border-border">
+    <div className="leaflet-map-shell relative w-full overflow-hidden rounded-lg border border-border">
       <MapContainer center={center} zoom={zoom} className="h-full w-full" scrollWheelZoom>
+        <MapInvalidateSize />
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -287,12 +322,15 @@ export default function HeatMapClient({ rows, settings, selectedId, onSelect, dr
         />
 
         {drill.level === "country" && (
-          <GeoJSON
-            key="states"
-            data={statesFc as GeoJsonObject}
-            style={stateStyle as never}
-            onEachFeature={onEachState as never}
-          />
+          <>
+            <UsZctaHeatLayer rows={rows} mapColors={scale} />
+            <GeoJSON
+              key="states"
+              data={statesFc as GeoJsonObject}
+              style={stateCountryOutlineStyle as never}
+              onEachFeature={onEachState as never}
+            />
+          </>
         )}
 
         {drill.level === "state" && countySubset.features.length > 0 && (
@@ -340,7 +378,7 @@ export default function HeatMapClient({ rows, settings, selectedId, onSelect, dr
 
       <div className="pointer-events-none absolute bottom-3 left-3 max-w-[220px] rounded-md border border-border bg-card/95 px-3 py-2 text-xs shadow-sm backdrop-blur">
         <div className="font-medium text-foreground">
-          {drill.level === "country" && "State heat (ZIP avg or mock)"}
+          {drill.level === "country" && "US ZCTA heat (~33k) + state outlines"}
           {drill.level === "state" && "County heat (ZIP avg or mock)"}
           {drill.level === "local" && "ZIP-level heat"}
         </div>
@@ -357,11 +395,13 @@ export default function HeatMapClient({ rows, settings, selectedId, onSelect, dr
           <span>Higher</span>
         </div>
         <p className="mt-2 text-[10px] text-muted-foreground leading-snug">
-          Boundaries: US Census cartographic (2017) via{" "}
+          Country view: ZCTA internal points from US Census 2020 Gazetteer (one point per ZCTA, not delivery ZIP
+          polygons). Intensity uses your loaded ZIP scores where present; otherwise a deterministic{" "}
+          <strong>mock</strong> from the ZCTA code. State lines: cartographic (2017) via{" "}
           <a className="pointer-events-auto underline" href="https://github.com/topojson/us-atlas">
             us-atlas
           </a>
-          . Where you have no loaded ZIPs, counties/states use deterministic <strong>mock</strong> scores (FIPS-seeded).
+          . County/state drill levels still blend loaded ZIP averages with FIPS-seeded county mock.
         </p>
       </div>
     </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useAppData } from "@/context/app-data-context";
+import { DEMO_BUNDLED_ZIP_COUNT } from "@/data/demo-seed";
 import type { ScoringWeights } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -51,7 +52,8 @@ export function SettingsForm() {
         <CardHeader>
           <CardTitle>Data mode</CardTitle>
           <CardDescription>
-            Demo bundle seeds Cincinnati-metro-style ZIPs. Imports override local persistence until you reset.
+            Demo bundle ships <strong>{DEMO_BUNDLED_ZIP_COUNT}</strong> ZCTAs (regional sample — not nationwide ZIPs).
+            Imports override local persistence until you reset.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

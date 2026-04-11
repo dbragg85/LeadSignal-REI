@@ -54,3 +54,15 @@
 .leaflet-container {
   z-index: 0;
 }
+
+/* Stable height on mobile: classic vh fallback, then dynamic viewport when supported */
+.leaflet-map-shell {
+  min-height: 260px;
+  height: min(72vh, 620px);
+}
+
+@supports (height: 1dvh) {
+  .leaflet-map-shell {
+    height: min(72dvh, 620px);
+  }
+}

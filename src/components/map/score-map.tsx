@@ -7,7 +7,7 @@ import type { AppSettings, ZipEnriched } from "@/lib/types";
 const HeatMapClient = dynamic(() => import("./heat-map-client"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-[min(72vh,620px)] w-full items-center justify-center rounded-lg border border-dashed border-border bg-muted/30 text-sm text-muted-foreground">
+    <div className="leaflet-map-shell flex w-full items-center justify-center rounded-lg border border-dashed border-border bg-muted/30 text-sm text-muted-foreground">
       Loading map…
     </div>
   ),

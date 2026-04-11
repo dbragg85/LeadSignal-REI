@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SiteHeader } from "@/components/layout/site-header";
 import { productTitle } from "@/lib/branding";
@@ -19,6 +19,14 @@ export const metadata: Metadata = {
   title: productTitle("Dashboard"),
   description:
     "ZIP-level stress signals and maps to prioritize geographies for ethical seller conversations and fair offers.",
+};
+
+/** Improves mobile layout stability when the on-screen keyboard or browser chrome resizes the viewport. */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
