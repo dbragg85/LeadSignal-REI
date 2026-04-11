@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -89,6 +90,12 @@ export function ZipDetailPanel({ row, notes, onClose }: Props) {
               “—” means no inputs for that slice yet (e.g. after Census-only refresh). This app does not output
               homeowner names or street addresses for outreach.
             </p>
+            <Link
+              href={`/micro-market?zip=${encodeURIComponent(area.zip_code)}`}
+              className="inline-block text-xs font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Open micro-market analysis for this ZIP
+            </Link>
           </CardContent>
         </Card>
 

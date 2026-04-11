@@ -37,6 +37,7 @@ npm start       # run production server
 | `/` | Summary cards, top-ZIP chart, filter stats |
 | `/map` | **Drill-down heat map:** US states → counties → ZIP centroids (Census 2017 boundaries via `us-atlas`); breadcrumb + OH/KY/IN shortcuts |
 | `/opportunities` | Sortable/searchable table, favorites (local), CSV export, ZIP compare |
+| `/micro-market` | ZIP deep-dive vs loaded peers: rank, metric percentiles, field checklist |
 | `/prospects` | Imported seller leads (your CSV); export; optional ZIP screening score |
 | `/data-sources` | Source registry table (seed + CSV imports) |
 | `/strategy` | Operational notes (informational) |

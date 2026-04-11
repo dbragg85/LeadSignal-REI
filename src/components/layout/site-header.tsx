@@ -10,6 +10,7 @@ const nav = [
   { href: "/", label: "Dashboard" },
   { href: "/map", label: "Map" },
   { href: "/opportunities", label: "Opportunities" },
+  { href: "/micro-market", label: "Micro-market" },
   { href: "/prospects", label: "Prospects" },
   { href: "/data-sources", label: "Data Sources" },
   { href: "/strategy", label: "Strategy Notes" },
