@@ -1,5 +1,5 @@
 import Papa from "papaparse";
-import type { Note, SourceRegistryEntry, ZipArea, ZipMetrics } from "@/lib/types";
+import type { Note, ProspectLead, SourceRegistryEntry, ZipArea, ZipMetrics } from "@/lib/types";
 
 export type CsvResult<T> =
   | { ok: true; rows: T[] }
@@ -43,6 +43,8 @@ const SOURCE_REQUIRED = [
 ] as const;
 
 const NOTES_REQUIRED = ["zip_code", "title", "body"] as const;
+
+const PROSPECT_REQUIRED = ["address_line1", "city", "state", "zip_code"] as const;
 
 function headersMatch(row: Record<string, unknown>, required: readonly string[]) {
   const keys = Object.keys(row).map((k) => k.trim().toLowerCase());
@@ -193,6 +195,89 @@ export function parseSourceRegistryCsv(text: string): CsvResult<SourceRegistryEn
   return { ok: true, rows: out };
 }
 
+function normalizeZip5(raw: string): string | null {
+  const s = raw.trim();
+  const m = /^(\d{5})(?:-\d{4})?$/.exec(s);
+  return m ? m[1]! : null;
+}
+
+/**
+ * Import prospect rows you sourced elsewhere. Required: street + city + state + ZIP.
+ */
+export function parseProspectCsv(text: string): CsvResult<ProspectLead> {
+  const parsed = Papa.parse<Record<string, string>>(text, {
+    header: true,
+    skipEmptyLines: true,
+    transformHeader: (h) => h.trim().toLowerCase(),
+  });
+  if (parsed.errors.length) {
+    return { ok: false, errors: parsed.errors.map((e) => e.message) };
+  }
+  const rows = parsed.data.filter((r) => Object.values(r).some((v) => String(v).trim() !== ""));
+  if (!rows.length) return { ok: false, errors: ["CSV has no data rows."] };
+
+  const miss = headersMatch(rows[0]!, PROSPECT_REQUIRED as unknown as string[]);
+  if (miss.length) {
+    return { ok: false, errors: [`Missing required columns: ${miss.join(", ")}`] };
+  }
+
+  const now = new Date().toISOString();
+  const out: ProspectLead[] = [];
+  const errors: string[] = [];
+
+  rows.forEach((r, i) => {
+    const line = i + 2;
+    const zip = normalizeZip5(String(r.zip_code ?? ""));
+    if (!zip) {
+      errors.push(`Line ${line}: zip_code must be 5 digits (optional -####)`);
+      return;
+    }
+    const addr = String(r.address_line1 ?? "").trim();
+    if (!addr) {
+      errors.push(`Line ${line}: address_line1 is required`);
+      return;
+    }
+    out.push({
+      id: `prospect-${now}-${line}-${Math.random().toString(36).slice(2, 9)}`,
+      address_line1: addr,
+      city: String(r.city ?? "").trim() || "—",
+      state: (() => {
+        const st = String(r.state ?? "").trim().toUpperCase();
+        if (st.length >= 2) return st.slice(0, 2);
+        return st || "—";
+      })(),
+      zip_code: zip,
+      contact_name: String(r.contact_name ?? "").trim() || null,
+      phone: String(r.phone ?? "").trim() || null,
+      email: String(r.email ?? "").trim() || null,
+      lead_source: String(r.lead_source ?? "").trim() || null,
+      notes: String(r.notes ?? "").trim() || null,
+      created_at: now,
+    });
+  });
+
+  if (errors.length) return { ok: false, errors };
+  return { ok: true, rows: out };
+}
+
+export function prospectsToCsv(leads: ProspectLead[]): string {
+  return Papa.unparse(
+    leads.map((l) => ({
+      address_line1: l.address_line1,
+      city: l.city,
+      state: l.state,
+      zip_code: l.zip_code,
+      contact_name: l.contact_name ?? "",
+      phone: l.phone ?? "",
+      email: l.email ?? "",
+      lead_source: l.lead_source ?? "",
+      notes: l.notes ?? "",
+      created_at: l.created_at,
+    })),
+    { header: true },
+  );
+}
+
 export function parseNotesCsv(text: string): CsvResult<Note> {
   const parsed = Papa.parse<Record<string, string>>(text, {
     header: true,
@@ -236,3 +321,12 @@ export const SOURCE_REGISTRY_CSV_TEMPLATE_HEADERS = [
 ].join(",");
 
 export const NOTES_CSV_TEMPLATE_HEADERS = [...NOTES_REQUIRED].join(",");
+
+export const PROSPECT_CSV_TEMPLATE_HEADERS = [
+  ...PROSPECT_REQUIRED,
+  "contact_name",
+  "phone",
+  "email",
+  "lead_source",
+  "notes",
+].join(",");

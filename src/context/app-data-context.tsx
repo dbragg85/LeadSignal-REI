@@ -23,6 +23,7 @@ import {
   normalizeWeights,
   persistSettings,
 } from "@/lib/app-config";
+import { CENSUS_AUTOLOAD_SKIP_SESSION_KEY } from "@/lib/census/constants";
 import {
   buildDatasetStats,
   computeZipScore,
@@ -33,6 +34,7 @@ import type {
   Market,
   MetricFilters,
   Note,
+  ProspectLead,
   SourceRegistryEntry,
   ZipArea,
   ZipEnriched,
@@ -49,6 +51,27 @@ type DatasetSnapshot = {
 
 const DATASET_KEY = "leadsignal:dataset:v1";
 const FAVORITES_KEY = "leadsignal:favorites:v1";
+const PROSPECTS_KEY = "leadsignal:prospects:v1";
+
+function loadProspects(): ProspectLead[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(PROSPECTS_KEY);
+    if (!raw) return [];
+    return JSON.parse(raw) as ProspectLead[];
+  } catch {
+    return [];
+  }
+}
+
+function saveProspects(rows: ProspectLead[]) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(PROSPECTS_KEY, JSON.stringify(rows));
+  } catch {
+    /* quota */
+  }
+}
 
 function loadDataset(): DatasetSnapshot | null {
   if (typeof window === "undefined") return null;
@@ -135,8 +158,14 @@ type AppDataContextValue = {
   setFilters: (f: MetricFilters) => void;
   resetFilters: () => void;
   importZipRows: (rows: { area: ZipArea; metrics: ZipMetrics }[]) => void;
+  /** Replace ZIP rows with live Census ACS metrics; trims notes to returned ZIPs. */
+  applyCensusLiveRows: (rows: { area: ZipArea; metrics: ZipMetrics }[]) => void;
   importSourceRows: (rows: SourceRegistryEntry[]) => void;
   importNoteRows: (rows: Note[]) => void;
+  /** Append seller contacts you lawfully sourced (CSV). Not populated by LeadSignal. */
+  importProspectRows: (rows: ProspectLead[]) => void;
+  clearProspects: () => void;
+  prospects: ProspectLead[];
   resetToDemo: () => void;
   useDemoData: boolean;
   setUseDemoData: (v: boolean) => void;
@@ -161,6 +190,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const [snapshot, setSnapshot] = useState<DatasetSnapshot>(() => demoSnapshot());
   const [filters, setFilters] = useState<MetricFilters | null>(null);
   const [favorites, setFavorites] = useState<string[]>([]);
+  const [prospects, setProspects] = useState<ProspectLead[]>([]);
 
   useEffect(() => {
     const persisted = loadPersistedSettings();
@@ -176,6 +206,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     } catch {
       /* ignore */
     }
+    setProspects(loadProspects());
   }, []);
 
   useEffect(() => {
@@ -193,6 +224,10 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       /* ignore */
     }
   }, [favorites]);
+
+  useEffect(() => {
+    saveProspects(prospects);
+  }, [prospects]);
 
   const setSettings = useCallback((s: AppSettings) => {
     setSettingsState({ ...s });
@@ -281,6 +316,23 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const applyCensusLiveRows = useCallback((rows: { area: ZipArea; metrics: ZipMetrics }[]) => {
+    const areaIds = new Set(rows.map((r) => r.area.id));
+    setSettingsState((prev) => ({ ...prev, useDemoData: false }));
+    setSnapshot((prev) => ({
+      ...prev,
+      markets: prev.markets.map((m) =>
+        m.id === "mkt-cvg"
+          ? { ...m, market_name: "Cincinnati MSA (ACS 2022 5yr)" }
+          : m,
+      ),
+      zipAreas: rows.map((r) => r.area),
+      zipMetrics: rows.map((r) => r.metrics),
+      notes: prev.notes.filter((n) => areaIds.has(n.related_zip_area_id)),
+    }));
+    setFilters(null);
+  }, []);
+
   const importSourceRows = useCallback((rows: SourceRegistryEntry[]) => {
     setSettingsState((prev) => ({ ...prev, useDemoData: false }));
     setSnapshot((prev) => ({
@@ -297,14 +349,38 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const importProspectRows = useCallback((rows: ProspectLead[]) => {
+    setProspects((prev) => [...prev, ...rows]);
+  }, []);
+
+  const clearProspects = useCallback(() => {
+    setProspects([]);
+  }, []);
+
   const resetToDemo = useCallback(() => {
+    try {
+      if (typeof sessionStorage !== "undefined") {
+        sessionStorage.setItem(CENSUS_AUTOLOAD_SKIP_SESSION_KEY, "1");
+      }
+    } catch {
+      /* ignore */
+    }
     setSnapshot(demoSnapshot());
     setSettingsState((prev) => ({ ...prev, useDemoData: true }));
   }, []);
 
   const setUseDemoData = useCallback((v: boolean) => {
+    if (v) {
+      try {
+        if (typeof sessionStorage !== "undefined") {
+          sessionStorage.setItem(CENSUS_AUTOLOAD_SKIP_SESSION_KEY, "1");
+        }
+      } catch {
+        /* ignore */
+      }
+      setSnapshot(demoSnapshot());
+    }
     setSettingsState((prev) => ({ ...prev, useDemoData: v }));
-    if (v) setSnapshot(demoSnapshot());
   }, []);
 
   const resetFilters = useCallback(() => {
@@ -335,8 +411,12 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     setFilters,
     resetFilters,
     importZipRows,
+    applyCensusLiveRows,
     importSourceRows,
     importNoteRows,
+    importProspectRows,
+    clearProspects,
+    prospects,
     resetToDemo,
     useDemoData: settings.useDemoData,
     setUseDemoData,

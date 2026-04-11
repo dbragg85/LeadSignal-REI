@@ -1,6 +1,6 @@
 # LeadSignal REI (MVP)
 
-Next.js dashboard for **market-level** wholesale research: configurable ZIP scoring, Leaflet centroid map, ranked table, CSV import, and a documented data-source registry. **Demo data** simulates Cincinnati metro + NKY + nearby OH/IN ZIPs — replace with real ACS / county feeds when ready.
+Next.js dashboard for **ZIP-level** stress signals: configurable scoring, map, ranked table, CSV import, and a data-source registry — built to shortlist geographies where a fair as-is purchase might help sellers out of a rough spot. **Demo data** simulates Cincinnati metro + NKY + nearby OH/IN ZIPs; add Census, county, or vendor feeds when ready.
 
 **Branding:** product strings live in `src/lib/branding.ts` for easy rename.
 

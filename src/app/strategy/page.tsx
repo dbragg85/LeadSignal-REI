@@ -6,8 +6,8 @@ export default function StrategyPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Lead strategy notes</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-          Operational outline for how a wholesaling research team could use this screening layer. Informational only — not
-          legal or compliance advice.
+          How to use this tool when your goal is helping sellers exit a bad situation with a straightforward purchase — not
+          pressure or confusion. Informational only; not legal or compliance advice.
         </p>
       </div>
 
@@ -18,20 +18,26 @@ export default function StrategyPage() {
         <CardContent className="space-y-4 text-sm text-muted-foreground leading-relaxed">
           <ol className="list-decimal space-y-3 pl-5">
             <li>
-              <strong className="text-foreground">Identify candidate ZIPs</strong> using the composite score, then validate
-              drivers (vacancy, absentee concentration, housing stock age, economic context).
+              <strong className="text-foreground">Identify candidate ZIPs</strong> where aggregate stress lines up with the
+              kinds of situations you can actually solve (cash timeline, as-is purchase, relief from payments or repairs).
             </li>
             <li>
               <strong className="text-foreground">Review score components</strong> in the side panel to avoid over-relying on
               any single noisy indicator.
             </li>
             <li>
-              <strong className="text-foreground">Plan parcel-level research</strong> — pull recorder / assessor extracts or
-              licensed property feeds for specific addresses after geography shortlisting.
+              <strong className="text-foreground">Attach real people ethically</strong> — when someone calls in, returns
+              mail, or you buy a compliant list export, import rows under Settings → Prospects (this app still will not
+              auto-fetch owners). Then use the Prospects table + ZIP score to prioritize follow-up.
             </li>
             <li>
-              <strong className="text-foreground">Choose outreach channels</strong> (direct mail, SMS where compliant, phone,
-              door) based on your counsel and applicable regulations — this tool does not send campaigns.
+              <strong className="text-foreground">Plan parcel-level research</strong> — recorder / assessor or licensed feeds
+              for deeds and liens after you have a legitimate reason to research a property.
+            </li>
+            <li>
+              <strong className="text-foreground">Reach sellers clearly</strong> — explain who you are, what you pay for, and
+              their options. Pick channels (mail, phone, etc.) with your counsel; this app does not send campaigns or harvest
+              addresses.
             </li>
             <li>
               <strong className="text-foreground">Buyer alignment</strong> — for qualified deals, prioritize disposition paths
@@ -40,9 +46,8 @@ export default function StrategyPage() {
             </li>
           </ol>
           <p className="text-xs">
-            Guardrail: frame outreach around market service and solutions — avoid messaging that exploits personal hardship,
-            age, or life events. Aggregate statistics here are starting points for professional research, not targeting
-            lists.
+            Guardrail: the point is relief and a fair deal, not fear. Avoid exploiting hardship, age, or life events.
+            Statistics here flag geographies for homework — they do not label or score individual people.
           </p>
         </CardContent>
       </Card>

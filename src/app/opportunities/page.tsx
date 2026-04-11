@@ -7,7 +7,8 @@ export default function OpportunitiesPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Opportunities</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-          Sort, search, and export ZIP-level rankings. Favorites persist locally. Metric filters match the map view.
+          Rank and export <strong>ZIPs</strong> where conditions suggest more sellers may need a clean exit — then validate
+          with real underwriting and conversation. Favorites and filters stay in your browser.
         </p>
       </div>
       <MapFilters />

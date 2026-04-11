@@ -70,9 +70,9 @@ export default function MapPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Map</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-          <strong>Country</strong> view shows state-level heat (average of loaded ZIP scores). Click a state for{" "}
-          <strong>county</strong> choropleths, then a county for <strong>ZIP</strong> centroid intensity. Use the trail
-          below to move back up. Demo data is concentrated in OH / KY / IN around Cincinnati.
+          <strong>Country</strong> view shows where loaded ZIP scores average higher (rough “where to dig first”). Click a
+          state for <strong>county</strong> choropleths, then a county for <strong>ZIP</strong> centroids. Same data as the
+          table — area patterns only, not seller identities. Demo focus: OH / KY / IN around Cincinnati.
         </p>
       </div>
 

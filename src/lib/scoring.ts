@@ -189,8 +189,10 @@ export function computeZipScore(
   }
   const totalScore = wsum === 0 ? 0 : Math.round(total / wsum);
 
-  const distress_score = Math.round((distressSignal ?? 0) * 100);
-  const ownership_transition_score = Math.round((ownershipTransition ?? 0) * 100);
+  const distress_score =
+    distressSignal == null ? null : Math.round(distressSignal * 100);
+  const ownership_transition_score =
+    ownershipTransition == null ? null : Math.round(ownershipTransition * 100);
   const economic_pressure_score = Math.round((economicPressure ?? 0) * 100);
   const housing_condition_score = Math.round((housingCondition ?? 0) * 100);
 
@@ -221,8 +223,8 @@ export function computeZipScore(
 type RationaleCtx = {
   n: Record<string, number | null>;
   weights: ScoringWeights;
-  distress_score: number;
-  ownership_transition_score: number;
+  distress_score: number | null;
+  ownership_transition_score: number | null;
   economic_pressure_score: number;
   housing_condition_score: number;
   area: ZipArea;
@@ -232,19 +234,59 @@ type RationaleCtx = {
  * Plain-English, market-level copy only (no personal targeting language).
  */
 export function buildRationale(ctx: RationaleCtx): string {
-  const factors: { label: string; score: number; weight: number }[] = [
-    { label: "distress and filing activity (market-level)", score: ctx.distress_score, weight: ctx.weights.foreclosure_distress },
-    { label: "absentee ownership concentration", score: ctx.ownership_transition_score, weight: ctx.weights.absentee_ownership },
-    { label: "housing vacancy", score: Math.round((ctx.n.vacancy ?? 0) * 100), weight: ctx.weights.vacancy },
-    { label: "unemployment (market stress)", score: Math.round((ctx.n.unemployment ?? 0) * 100), weight: ctx.weights.unemployment },
-    { label: "economic and affordability pressure", score: ctx.economic_pressure_score, weight: ctx.weights.income_band_stress },
-    { label: "older housing stock (structural renewal signal)", score: Math.round((ctx.n.housingAge ?? 0) * 100), weight: ctx.weights.housing_stock_age },
-    { label: "age structure of residents (context only)", score: Math.round((ctx.n.medianAgeStructure ?? 0) * 100), weight: ctx.weights.demographic_structure },
-    { label: "tax delinquency and code enforcement activity", score: Math.round(((ctx.n.tax ?? 0) * 0.55 + (ctx.n.code ?? 0) * 0.45) * 100), weight: ctx.weights.tax_code_signals },
+  const factors: { label: string; score: number; weight: number; hasData: boolean }[] = [
+    {
+      label: "distress and filing activity (market-level)",
+      score: ctx.distress_score ?? 0,
+      weight: ctx.weights.foreclosure_distress,
+      hasData: ctx.distress_score != null,
+    },
+    {
+      label: "absentee ownership concentration",
+      score: ctx.ownership_transition_score ?? 0,
+      weight: ctx.weights.absentee_ownership,
+      hasData: ctx.ownership_transition_score != null,
+    },
+    {
+      label: "housing vacancy",
+      score: Math.round((ctx.n.vacancy ?? 0) * 100),
+      weight: ctx.weights.vacancy,
+      hasData: ctx.n.vacancy != null,
+    },
+    {
+      label: "unemployment (market stress)",
+      score: Math.round((ctx.n.unemployment ?? 0) * 100),
+      weight: ctx.weights.unemployment,
+      hasData: ctx.n.unemployment != null,
+    },
+    {
+      label: "economic and affordability pressure",
+      score: ctx.economic_pressure_score,
+      weight: ctx.weights.income_band_stress,
+      hasData: true,
+    },
+    {
+      label: "older housing stock (structural renewal signal)",
+      score: Math.round((ctx.n.housingAge ?? 0) * 100),
+      weight: ctx.weights.housing_stock_age,
+      hasData: ctx.n.housingAge != null,
+    },
+    {
+      label: "age structure of residents (context only)",
+      score: Math.round((ctx.n.medianAgeStructure ?? 0) * 100),
+      weight: ctx.weights.demographic_structure,
+      hasData: ctx.n.medianAgeStructure != null,
+    },
+    {
+      label: "tax delinquency and code enforcement activity",
+      score: Math.round(((ctx.n.tax ?? 0) * 0.55 + (ctx.n.code ?? 0) * 0.45) * 100),
+      weight: ctx.weights.tax_code_signals,
+      hasData: ctx.n.tax != null || ctx.n.code != null,
+    },
   ];
 
   const ranked = factors
-    .filter((f) => f.weight > 0)
+    .filter((f) => f.weight > 0 && f.hasData)
     .sort((a, b) => b.score * b.weight - a.score * a.weight)
     .slice(0, 3)
     .map((f) => f.label);

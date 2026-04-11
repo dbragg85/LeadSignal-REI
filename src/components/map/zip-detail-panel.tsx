@@ -23,6 +23,11 @@ function fmtNum(v: number | null | undefined) {
   return v.toLocaleString();
 }
 
+function fmtSubScore(v: number | null) {
+  if (v == null) return "—";
+  return String(v);
+}
+
 export function ZipDetailPanel({ row, notes, onClose }: Props) {
   if (!row) return null;
   const { area, metrics, score } = row;
@@ -37,7 +42,9 @@ export function ZipDetailPanel({ row, notes, onClose }: Props) {
               {area.city}, {area.state}
             </span>
           </h2>
-          <p className="text-xs text-muted-foreground">Market-level indicators (demo)</p>
+          <p className="text-xs text-muted-foreground">
+            ZIP-level context for fair offers — not a list of people or street addresses
+          </p>
         </div>
         <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="Close panel">
           <X className="h-4 w-4" />
@@ -57,11 +64,17 @@ export function ZipDetailPanel({ row, notes, onClose }: Props) {
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="rounded-md bg-muted/50 p-2">
                 <div className="text-muted-foreground">Distress / filings</div>
-                <div className="font-semibold tabular-nums">{score.distress_score}</div>
+                <div className="font-semibold tabular-nums">{fmtSubScore(score.distress_score)}</div>
+                <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
+                  Foreclosure rate, tax delinquency, code violations (CSV import or demo bundle).
+                </p>
               </div>
               <div className="rounded-md bg-muted/50 p-2">
                 <div className="text-muted-foreground">Ownership transition</div>
-                <div className="font-semibold tabular-nums">{score.ownership_transition_score}</div>
+                <div className="font-semibold tabular-nums">{fmtSubScore(score.ownership_transition_score)}</div>
+                <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
+                  Absentee-owner rate when you have it — not MLS listings or equity.
+                </p>
               </div>
               <div className="rounded-md bg-muted/50 p-2">
                 <div className="text-muted-foreground">Economic pressure</div>
@@ -72,6 +85,10 @@ export function ZipDetailPanel({ row, notes, onClose }: Props) {
                 <div className="font-semibold tabular-nums">{score.housing_condition_score}</div>
               </div>
             </div>
+            <p className="text-[10px] leading-snug text-muted-foreground">
+              “—” means no inputs for that slice yet (e.g. after Census-only refresh). This app does not output
+              homeowner names or street addresses for outreach.
+            </p>
           </CardContent>
         </Card>
 

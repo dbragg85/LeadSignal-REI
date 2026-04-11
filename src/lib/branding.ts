@@ -5,7 +5,7 @@
 export const PRODUCT_DISPLAY_NAME = "LeadSignal REI";
 export const PRODUCT_SHORT_NAME = "LeadSignal";
 export const PRODUCT_TAGLINE =
-  "Market-level opportunity signals for wholesale research — not outreach automation.";
+  "Concise ZIP-level housing and economic stress signals — so you know where to focus before offering someone a fair way out.";
 
 export const productTitle = (page?: string) =>
   page ? `${page} · ${PRODUCT_DISPLAY_NAME}` : PRODUCT_DISPLAY_NAME;

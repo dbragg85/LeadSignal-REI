@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: productTitle("Dashboard"),
   description:
-    "Market-level opportunity signals for wholesale research — screening heat maps and ranked ZIP tables.",
+    "ZIP-level stress signals and maps to prioritize geographies for ethical seller conversations and fair offers.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

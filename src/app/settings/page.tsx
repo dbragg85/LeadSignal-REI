@@ -1,3 +1,4 @@
+import { CensusRefreshPanel } from "@/components/settings/census-refresh-panel";
 import { CsvImportPanel } from "@/components/settings/csv-import-panel";
 import { SettingsForm } from "@/components/settings/settings-form";
 
@@ -11,6 +12,7 @@ export default function SettingsPage() {
         </p>
       </div>
       <SettingsForm />
+      <CensusRefreshPanel />
       <CsvImportPanel />
     </div>
   );

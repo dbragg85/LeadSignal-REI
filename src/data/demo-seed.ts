@@ -78,6 +78,31 @@ const SEED_ZIPS: SeedZip[] = [
   { zip: "47025", city: "Lawrenceburg", state: "IN", lat: 39.095, lng: -84.87, median_age: 41, median_income: 58000, unemployment_rate: 0.048, poverty_rate: 0.13, vacancy_rate: 0.085, foreclosure_count: 20, foreclosure_rate: 0.023, absentee_owner_rate: 0.27, tax_delinquency_rate: 0.034, code_violation_count: 105, housing_stock_median_year: 1972, population_change_pct: 0.35, affordability_stress_score: 46 },
 ];
 
+/** ZIPs included in the bundled Cincinnati demo (also the default ACS metro pull list). */
+export const DEMO_ZIP_CODES: string[] = SEED_ZIPS.map((z) => z.zip);
+
+/** Lat/lng, city, state, county for a demo ZIP — reused when hydrating Census ACS rows. */
+export function getDemoZipPlacement(zip: string): {
+  city: string;
+  state: string;
+  latitude: number;
+  longitude: number;
+  county_fips: string;
+  county_name: string;
+} | null {
+  const row = SEED_ZIPS.find((z) => z.zip === zip);
+  if (!row) return null;
+  const c = countyForZip(zip);
+  return {
+    city: row.city,
+    state: row.state,
+    latitude: row.lat,
+    longitude: row.lng,
+    county_fips: c.fips,
+    county_name: c.name,
+  };
+}
+
 /** Demo county assignment for Cincinnati-area ZIPs (approximate for choropleth rollups). */
 function countyForZip(zip: string): { fips: string; name: string } {
   if (zip === "45040") return { fips: "39165", name: "Warren" };

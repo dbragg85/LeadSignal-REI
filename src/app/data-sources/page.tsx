@@ -13,8 +13,8 @@ export default function DataSourcesPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Data source registry</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-          Catalog of public, optional, and paid sources. MVP ships documentation rows; ingestion is CSV/import or future
-          Supabase pipelines. Add rows via Settings → CSV import.
+          What you can plug in to make distress and ownership signals real (foreclosure logs, code enforcement, absentee
+          proxies, etc.). MVP lists sources; you load data via CSV or future pipelines — Settings → CSV import.
         </p>
       </div>
 

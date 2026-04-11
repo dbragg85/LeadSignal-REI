@@ -48,8 +48,10 @@ export type ZipScoreRow = {
   id: string;
   zip_area_id: string;
   total_score: number;
-  distress_score: number;
-  ownership_transition_score: number;
+  /** Null when foreclosure / tax / code inputs are all missing (not the same as “zero distress”). */
+  distress_score: number | null;
+  /** Null when absentee-owner rate is missing. */
+  ownership_transition_score: number | null;
   economic_pressure_score: number;
   housing_condition_score: number;
   rationale_summary: string;
@@ -74,6 +76,25 @@ export type Note = {
   related_zip_area_id: string;
   title: string;
   body: string;
+  created_at: string;
+};
+
+/**
+ * Seller / property contact rows **you** import (inbound lead, mail reply, licensed list export, etc.).
+ * LeadSignal does not fetch, verify, or append owner identity from third parties.
+ */
+export type ProspectLead = {
+  id: string;
+  address_line1: string;
+  city: string;
+  state: string;
+  zip_code: string;
+  contact_name: string | null;
+  phone: string | null;
+  email: string | null;
+  /** How you obtained the row (your record-keeping). */
+  lead_source: string | null;
+  notes: string | null;
   created_at: string;
 };
 
