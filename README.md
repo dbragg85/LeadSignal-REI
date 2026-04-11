@@ -22,4 +22,4 @@ git remote add origin git@github.com:dbragg85/Leadsignal_REI.git
 git push -u origin main
 ```
 
-Create the empty repo first in the GitHub UI (**New repository** → owner **dbragg85**, do not add a README/license if you already have commits here), or install [`gh`](https://cli.github.com/) and run `gh repo create dbragg85/Leadsignal_REI --private --source=. --remote=origin --push` after `gh auth login`.
+Create the empty repo first in the GitHub UI (**New repository** → owner **dbragg85**, do not add a README/license if you already have commits here), or install [`gh`](https://cli.github.com/), run `gh auth login` as **dbragg85**, then from this directory run `gh repo create Leadsignal_REI --private --source=. --remote=origin --push`.
