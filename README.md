@@ -37,9 +37,11 @@ npm start       # run production server
 | `/` | Summary cards, top-ZIP chart, filter stats |
 | `/map` | **Drill-down heat map:** US states → counties → ZIP centroids (Census 2017 boundaries via `us-atlas`); breadcrumb + OH/KY/IN shortcuts |
 | `/opportunities` | Sortable/searchable table, favorites (local), CSV export, ZIP compare |
+| `/prospects` | Imported seller leads (your CSV); export; optional ZIP screening score |
 | `/data-sources` | Source registry table (seed + CSV imports) |
 | `/strategy` | Operational notes (informational) |
-| `/settings` | Scoring weights, thresholds, map colors, demo toggle, CSV import |
+| `/settings` | Scoring weights, thresholds, map colors, demo toggle, Census refresh, CSV import |
+| `POST /api/census/metro` | Server route: ACS 2022 5yr ZCTA batch for bundled ZIP list |
 
 ## Replace demo data
 
@@ -63,8 +65,16 @@ Rates in CSV should be **decimals** (e.g. `0.12` = 12%).
 
 ## Deploy
 
-- **Vercel / Netlify:** connect the repo; default Next.js build (`npm run build`).  
-- **GitHub Pages:** requires `output: "export"` and avoiding dynamic server APIs; map tiles still load from OSM — test thoroughly if you go static.
+**Production (Vercel):** [https://leadsignal-rei.vercel.app](https://leadsignal-rei.vercel.app) — GitHub `main` is linked; pushes redeploy automatically.
+
+Optional Vercel env vars (Project → Settings → Environment Variables):
+
+- `CENSUS_API_KEY` — higher Census API limits for `/api/census/metro`
+- `NEXT_PUBLIC_CENSUS_AUTOLOAD` — set to `true` to load ACS once on first visit (see `.env.example`)
+
+**Netlify / other:** `npm run build`; note `POST /api/census/metro` needs a Node runtime (not static export only).
+
+**GitHub Pages:** would require `output: "export"` and dropping or proxying dynamic API routes — not recommended for this app as-is.
 
 ## Git remote
 
