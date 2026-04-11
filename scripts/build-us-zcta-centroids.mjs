@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Reads 2020 ZCTA gazetteer TSV from stdin (pipe `unzip -p …zip "*.txt"`).
- * Writes public/data/us-zcta-centroids.json for nationwide heat maps.
+ * Writes public/data/us-zcta-centroids.json for nationwide heat maps
+ * and public/data/us-zcta-codes.json (sorted 5-digit GEOIDs only) for directory UI.
  *
  * Source: https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2020_Gazetteer/2020_Gaz_zcta_national.zip
  */
@@ -11,7 +12,9 @@ import { fileURLToPath } from "node:url";
 import readline from "node:readline";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const outPath = join(__dirname, "..", "public", "data", "us-zcta-centroids.json");
+const publicData = join(__dirname, "..", "public", "data");
+const outPath = join(publicData, "us-zcta-centroids.json");
+const codesPath = join(publicData, "us-zcta-codes.json");
 
 async function main() {
   const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
@@ -33,9 +36,13 @@ async function main() {
     points.push([geoid, lat, lng]);
   }
 
-  mkdirSync(dirname(outPath), { recursive: true });
+  mkdirSync(publicData, { recursive: true });
   writeFileSync(outPath, JSON.stringify({ v: 1, points }), "utf8");
   process.stderr.write(`Wrote ${points.length} ZCTA centroids → ${outPath}\n`);
+
+  const zips = [...new Set(points.map((p) => p[0]))].sort();
+  writeFileSync(codesPath, JSON.stringify({ v: 1, count: zips.length, zips }), "utf8");
+  process.stderr.write(`Wrote ${zips.length} ZCTA codes → ${codesPath}\n`);
 }
 
 main().catch((e) => {
