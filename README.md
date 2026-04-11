@@ -11,4 +11,15 @@ This folder is the home for the Leadsignal_REI codebase. Add your app framework,
 
 ## Repository
 
-Initialized as its own git repository (see `.git/` after first `git init`).
+Git lives **only in this folder** (`Leadsignal_REI`); it is not part of the `lwg-tenant` repo.
+
+**Remote:** create a **new** empty repository on GitHub under account **dbragg85** (for example name `Leadsignal_REI`), then connect and push:
+
+```bash
+cd /path/to/Leadsignal_REI
+git remote add origin git@github.com:dbragg85/Leadsignal_REI.git
+# or: https://github.com/dbragg85/Leadsignal_REI.git
+git push -u origin main
+```
+
+Create the empty repo first in the GitHub UI (**New repository** → owner **dbragg85**, do not add a README/license if you already have commits here), or install [`gh`](https://cli.github.com/) and run `gh repo create dbragg85/Leadsignal_REI --private --source=. --remote=origin --push` after `gh auth login`.
