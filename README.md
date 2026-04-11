@@ -1,38 +1,78 @@
-# Leadsignal REI
+# LeadSignal REI (MVP)
 
-Lead-signal workbench for **wholesale real estate** (off-market / investment houses): capture, score, and route opportunities.
+Next.js dashboard for **market-level** wholesale research: configurable ZIP scoring, Leaflet centroid map, ranked table, CSV import, and a documented data-source registry. **Demo data** simulates Cincinnati metro + NKY + nearby OH/IN ZIPs — replace with real ACS / county feeds when ready.
 
-This folder is the home for the Leadsignal_REI codebase. Add your app framework, data pipelines, and deployment config here as the product grows.
+**Branding:** product strings live in `src/lib/branding.ts` for easy rename.
 
-## Local setup
+## Stack
 
-1. Choose your stack (e.g. Next.js, Python, or a small monorepo) and add the usual config files at the repo root.
-2. Document required environment variables in a `.env.example` when you introduce secrets or third-party APIs.
+- Next.js 15 (App Router) · TypeScript · Tailwind CSS  
+- Radix-based UI primitives (`src/components/ui/*`)  
+- Recharts (dashboard bar chart)  
+- react-leaflet + OpenStreetMap tiles (centroid markers; polygons later)  
+- Papa Parse (CSV) · next-themes (light/dark)  
+- Optional backend: SQL schema draft in `supabase/migrations/20260411000000_leadsignal_rei.sql`
 
-## Repository
-
-Git lives **only in this folder** (`Leadsignal_REI` on disk); it is not part of the `lwg-tenant` repo.
-
-**GitHub remote:** [github.com/dbragg85/LeadSignal-REI](https://github.com/dbragg85/LeadSignal-REI) — clone URL: `https://github.com/dbragg85/LeadSignal-REI.git`
-
-`origin` should point at that URL. First push (if you have not pushed yet):
+## Run locally
 
 ```bash
-cd /Users/owner/LWG/Leadsignal_REI
-git remote add origin https://github.com/dbragg85/LeadSignal-REI.git   # skip if origin already set
-git push -u origin main
+cd Leadsignal_REI
+npm install
+npm run dev
 ```
 
-Use SSH instead if you prefer: `git@github.com:dbragg85/LeadSignal-REI.git`.
-
-**PAT script:** create a [personal access token](https://github.com/settings/tokens) for **dbragg85** (classic: `repo` scope; or fine-grained: contents + metadata). Then:
+Open [http://localhost:3000](http://localhost:3000).
 
 ```bash
-cd /Users/owner/LWG/Leadsignal_REI
-export GITHUB_TOKEN=ghp_your_token_here
-./scripts/publish-to-github.sh
+npm run build   # production build
+npm start       # run production server
 ```
 
-The script ensures the remote exists, sets `origin` (without storing the token in `.git/config`), and pushes `main`. Agents on a machine without GitHub auth still need you to run this locally or use **`gh auth login`**.
+## App routes
 
-**GitHub CLI:** [`gh`](https://cli.github.com/) — `gh auth login` as **dbragg85**, then `git push -u origin main` from this directory.
+| Route | Purpose |
+|--------|---------|
+| `/` | Summary cards, top-ZIP chart, filter stats |
+| `/map` | Heat-style centroid map, metric filters, ZIP detail panel + rationale |
+| `/opportunities` | Sortable/searchable table, favorites (local), CSV export, ZIP compare |
+| `/data-sources` | Source registry table (seed + CSV imports) |
+| `/strategy` | Operational notes (informational) |
+| `/settings` | Scoring weights, thresholds, map colors, demo toggle, CSV import |
+
+## Replace demo data
+
+1. Turn off **Use bundled demo data** in Settings (or import CSV — imports disable demo mode).  
+2. Use **CSV import** with headers from `src/lib/csv-import.ts` (`ZIP_METRICS_CSV_TEMPLATE_HEADERS`, etc.).  
+3. For full control, swap `src/data/demo-seed.ts` for API loaders that return the same `ZipArea` / `ZipMetrics` shapes.
+
+Rates in CSV should be **decimals** (e.g. `0.12` = 12%).
+
+## Scoring model
+
+- Logic: `src/lib/scoring.ts` (normalize per dataset min/max, missing-safe weighting, 0–100 composite).  
+- Weights & thresholds: **Settings** UI, persisted in `localStorage` under `leadsignal:settings:v1`.  
+- Copy is intentionally **market-level** (no personal targeting language).
+
+## Connect Supabase later
+
+1. Apply `supabase/migrations/20260411000000_leadsignal_rei.sql` in your Supabase project.  
+2. Add `@supabase/supabase-js`, server or client loaders, and replace `AppDataProvider` initialization with fetches / subscriptions.  
+3. Keep CSV import as an admin path or migrate to edge functions.
+
+## Deploy
+
+- **Vercel / Netlify:** connect the repo; default Next.js build (`npm run build`).  
+- **GitHub Pages:** requires `output: "export"` and avoiding dynamic server APIs; map tiles still load from OSM — test thoroughly if you go static.
+
+## Git remote
+
+[github.com/dbragg85/LeadSignal-REI](https://github.com/dbragg85/LeadSignal-REI)
+
+## Assumptions & next steps
+
+- **Assumptions:** ZIP metrics are aggregate; unemployment and some fields may be MSA/county allocated in production; demo lat/lng are approximate centroids.  
+- **Next steps:** ingest TIGER/Line GeoJSON for true choropleths; parcel-level tables; optional Supabase RLS; webhook/ETL from county open data; compliance review before any outreach automation.
+
+## Publishing script
+
+See `scripts/publish-to-github.sh` for PAT-based push (optional).
