@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Create github.com/dbragg85/Leadsignal_REI (if missing) and push main.
+# Create github.com/dbragg85/LeadSignal-REI (if missing) and push main.
 # Requires a token for the dbragg85 account (or a user who can create under that account).
 #
 # Usage:
@@ -9,7 +9,7 @@
 set -euo pipefail
 
 OWNER="${GITHUB_OWNER:-dbragg85}"
-REPO="${GITHUB_REPO:-Leadsignal_REI}"
+REPO="${GITHUB_REPO:-LeadSignal-REI}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 if [[ -z "${GITHUB_TOKEN:-}" ]]; then

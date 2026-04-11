@@ -11,11 +11,21 @@ This folder is the home for the Leadsignal_REI codebase. Add your app framework,
 
 ## Repository
 
-Git lives **only in this folder** (`Leadsignal_REI`); it is not part of the `lwg-tenant` repo.
+Git lives **only in this folder** (`Leadsignal_REI` on disk); it is not part of the `lwg-tenant` repo.
 
-**Remote (dbragg85):** this machine has **no** GitHub CLI, **no** SSH deploy key, and **no** token in the environment, so automated agents cannot push on your behalf until you authenticate once.
+**GitHub remote:** [github.com/dbragg85/LeadSignal-REI](https://github.com/dbragg85/LeadSignal-REI) — clone URL: `https://github.com/dbragg85/LeadSignal-REI.git`
 
-**Option A — script (PAT):** create a [personal access token](https://github.com/settings/tokens) for the **dbragg85** account (classic: `repo` scope; or fine-grained: repository creation + contents). Then in **your** terminal:
+`origin` should point at that URL. First push (if you have not pushed yet):
+
+```bash
+cd /Users/owner/LWG/Leadsignal_REI
+git remote add origin https://github.com/dbragg85/LeadSignal-REI.git   # skip if origin already set
+git push -u origin main
+```
+
+Use SSH instead if you prefer: `git@github.com:dbragg85/LeadSignal-REI.git`.
+
+**PAT script:** create a [personal access token](https://github.com/settings/tokens) for **dbragg85** (classic: `repo` scope; or fine-grained: contents + metadata). Then:
 
 ```bash
 cd /Users/owner/LWG/Leadsignal_REI
@@ -23,14 +33,6 @@ export GITHUB_TOKEN=ghp_your_token_here
 ./scripts/publish-to-github.sh
 ```
 
-The script creates `dbragg85/Leadsignal_REI` if needed, sets `origin` (without storing the token in `.git/config`), and pushes `main`.
+The script ensures the remote exists, sets `origin` (without storing the token in `.git/config`), and pushes `main`. Agents on a machine without GitHub auth still need you to run this locally or use **`gh auth login`**.
 
-**Option B — manual:** create an empty repo in the GitHub UI (**New repository** → owner **dbragg85**, name `Leadsignal_REI`, no README if you keep these commits), then:
-
-```bash
-cd /Users/owner/LWG/Leadsignal_REI
-git remote add origin git@github.com:dbragg85/Leadsignal_REI.git
-git push -u origin main
-```
-
-**Option C — GitHub CLI:** install [`gh`](https://cli.github.com/), run `gh auth login` as **dbragg85**, then `gh repo create Leadsignal_REI --private --source=. --remote=origin --push`.
+**GitHub CLI:** [`gh`](https://cli.github.com/) — `gh auth login` as **dbragg85**, then `git push -u origin main` from this directory.
