@@ -37,8 +37,18 @@ type SeedZip = {
 };
 
 /**
- * Plausible **demo-only** values for Cincinnati metro + NKY + nearby OH/IN.
- * Replace with ingested ACS / county feeds for production.
+ * @deprecated DEMO DATA ONLY - NOT FOR PRODUCTION USE
+ * 
+ * These are SYNTHETIC values created for demonstration purposes.
+ * They do NOT represent real Census Bureau or official data.
+ * 
+ * For real data:
+ * - ZIP-level: Use the Census ACS API via /api/census/metro
+ * - County-level: See src/lib/census-county-data.ts
+ * 
+ * To transition to real data:
+ * 1. Disable "Use bundled demo data" in Settings
+ * 2. Import real data via CSV or Census API refresh
  */
 const SEED_ZIPS: SeedZip[] = [
   { zip: "45202", city: "Cincinnati", state: "OH", lat: 39.103, lng: -84.512, median_age: 32, median_income: 48000, unemployment_rate: 0.06, poverty_rate: 0.24, vacancy_rate: 0.18, foreclosure_count: 42, foreclosure_rate: 0.045, absentee_owner_rate: 0.38, tax_delinquency_rate: 0.06, code_violation_count: 280, housing_stock_median_year: 1938, population_change_pct: 0.8, affordability_stress_score: 72, note: "Urban core — mixed tenure, older stock." },

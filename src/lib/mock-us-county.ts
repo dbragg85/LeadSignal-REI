@@ -1,8 +1,18 @@
 import type { FeatureCollection } from "geojson";
 
 /**
- * Deterministic **fictional** county-level metrics for nationwide map fill + browse UI.
- * Not Census or MLS data — procedural only from county FIPS.
+ * @deprecated This module generates SYNTHETIC data for demonstration only.
+ * 
+ * For real Census data, see:
+ * - src/lib/census-county-data.ts (county-level Census ACS data)
+ * - public/data/census-county-data.json (pre-fetched Census data for OH, KY, IN)
+ * 
+ * These mock functions are retained only for backward compatibility with the map
+ * visualization when real data is not available. The values are NOT real Census data.
+ * 
+ * To populate with real data:
+ * 1. Get a Census API key from https://api.census.gov/data/key_signup.html
+ * 2. Run: CENSUS_API_KEY=your_key node scripts/fetch-census-county-data.mjs
  */
 
 export function hashCountyFips(fips: string): number {
@@ -77,5 +87,5 @@ export function mockCountyFullPack(countyFips: string): MockCountyFullPack {
 }
 
 export function mockCountyDisclaimer(): string {
-  return "All county values are synthetic (derived from FIPS for stable demos). Do not use for offers or compliance.";
+  return "⚠️ SYNTHETIC DATA: Values shown are procedurally generated for demonstration only. They are NOT from Census Bureau or any official source. For real data, use the Census County Data module.";
 }
