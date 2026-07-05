@@ -1,6 +1,8 @@
 # LeadSignal REI (MVP)
 
-Next.js dashboard for **ZIP-level** stress signals: configurable scoring, map, ranked table, CSV import, and a data-source registry — built to shortlist geographies where a fair as-is purchase might help sellers out of a rough spot. **Demo data** simulates Cincinnati metro + NKY + nearby OH/IN ZIPs; add Census, county, or vendor feeds when ready.
+Next.js dashboard for **ZIP-level** stress signals: configurable scoring, map, ranked table, CSV import, and a data-source registry — built to shortlist geographies where a fair as-is purchase might help sellers out of a rough spot.
+
+**Proof of Concept Coverage:** Ohio (OH), Kentucky (KY), Indiana (IN) — 300 counties total.
 
 **Branding:** product strings live in `src/lib/branding.ts` for easy rename.
 
@@ -30,15 +32,51 @@ npm run build   # production build
 npm start       # run production server
 ```
 
+## Data Sources
+
+### Real Data (US Census Bureau ACS 2022 5-Year Estimates)
+
+The following metrics are available from public Census data:
+
+| Metric | Census Variable | Description |
+|--------|-----------------|-------------|
+| Median Age | B01002_001E | Median age of population |
+| Median Income | B19013_001E | Median household income (dollars) |
+| Unemployment Rate | B23025 | Calculated from labor force and unemployed |
+| Poverty Rate | S1701_C03_001E | Percent below poverty level |
+| Vacancy Rate | B25002 | Calculated from housing units |
+| Median Year Built | B25035_001E | Median year structure built |
+| Population | B01003_001E | Total population |
+
+### Data NOT Available from Free Public Sources
+
+These metrics require proprietary or local government data:
+
+- **Foreclosure Rate** — Requires ATTOM, CoreLogic, or similar vendor data
+- **Absentee Owner Rate** — Requires county assessor records
+- **Tax Delinquency Rate** — County-specific, not standardized nationally
+- **Code Violation Count** — Local government data, not centralized
+
+### Populating Census Data
+
+To fetch real Census data for OH, KY, IN counties:
+
+```bash
+# Get an API key from https://api.census.gov/data/key_signup.html
+CENSUS_API_KEY=your_key node scripts/fetch-census-county-data.mjs
+```
+
+This generates `public/data/census-county-data.json` with real Census metrics.
+
 ## App routes
 
 | Route | Purpose |
 |--------|---------|
 | `/` | Summary cards, top-ZIP chart, filter stats |
-| `/map` | **Drill-down heat map:** US states → counties → ZIP centroids; nationwide **mock** county/state fill when no ZIPs loaded (FIPS-seeded) |
-| `/counties` | Searchable table of **all** atlas counties with synthetic metrics (same generator as map fallback) |
+| `/map` | **Drill-down heat map:** US states → counties → ZIP centroids |
+| `/counties` | Searchable table of OH, KY, IN counties with Census data |
 | `/opportunities` | Sortable/searchable table, favorites (local), CSV export, ZIP compare |
-| `/micro-market` | ZIP vs peers, optional demo metric fill-in, mock sample comps table, field checklist |
+| `/micro-market` | ZIP vs peers, optional demo metric fill-in, sample comps table, field checklist |
 | `/prospects` | Imported seller leads (your CSV); export; optional ZIP screening score |
 | `/data-sources` | Source registry table (seed + CSV imports) |
 | `/strategy` | Operational notes (informational) |
